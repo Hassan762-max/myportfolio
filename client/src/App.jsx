@@ -3,14 +3,13 @@ import { initHero } from "./heroInit";
 import "./App.css";
 
 const HERO_HTML = `
-<div class="cursor3d" id="cursor3d" aria-hidden="true">
-  <div class="cursor3d__ring" id="cursorRing"></div>
-  <div class="cursor3d__core" id="cursorCore">
-    <span class="cursor3d__glyph">&lt;/&gt;</span>
-  </div>
-  <div class="cursor3d__trail" id="cursorTrail"></div>
+<div class="code-cursor" id="codeCursor" aria-hidden="true">
+  <span class="code-cursor__glow"></span>
+  <span class="code-cursor__text">&lt;/&gt;</span>
 </div>
 <div class="stage" id="stage">
+  <div class="bg-glow bg-glow-a" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-b" aria-hidden="true"></div>
   <div class="frame" id="frame">
     <div class="frame-3d" id="frame3d">
       <div class="depth-glow" id="depthGlow" aria-hidden="true"></div>
@@ -25,7 +24,7 @@ const HERO_HTML = `
       </svg>
       <img class="layer cut" id="cut" data-depth="0.065" alt="">
       <div class="script pre" id="script" data-depth="0.085">motion-design</div>
-      <div class="badge pre" id="badge" data-depth="0.095">
+      <div class="badge pre" id="badge">
         <img id="badgeImg" alt="">
         <div class="card">
           <h4>DESIGNER<br>CARD</h4><span class="yr">2026</span>
@@ -39,8 +38,8 @@ const HERO_HTML = `
         <div class="hit" id="badgeHit"></div>
       </div>
       <video class="trans" id="trans" muted playsinline preload="auto"></video>
-      <img class="layer caseplate" id="caseplate" data-depth="0.03" alt="">
-      <div class="screen" id="screen" data-depth="0.05"><div class="flash" id="flash"></div></div>
+      <img class="layer caseplate" id="caseplate" alt="">
+      <div class="screen" id="screen"><div class="flash" id="flash"></div></div>
       <div class="screen-hit" id="screenHit" title="Next case"></div>
     </div>
   </div>

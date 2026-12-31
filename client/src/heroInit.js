@@ -242,42 +242,18 @@ export function initHero() {
         { duration: 900, delay: 1050, easing: "cubic-bezier(.5,0,.3,1)" }
       )
     );
-    [$("badge"), $("mbadge")].forEach((el) =>
-      anim(
-        el,
-        [
-          { opacity: 0, transform: "translateY(-120%) rotate(8deg)" },
-          { opacity: 1, transform: "translateY(0) rotate(-3deg)", offset: 0.6 },
-          { transform: "rotate(1.6deg)", offset: 0.8 },
-          { opacity: 1, transform: "rotate(0deg)" },
-        ],
-        { duration: 1500, delay: 700 }
-      ).finished.then(() => sway(el))
-    );
+    [$("badge"), $("mbadge")].forEach((el) => { show(el); el.style.transform = ""; });
     anim($("hint"), [{ opacity: 0 }, { opacity: 0.85 }], { duration: 600, delay: 1800 });
   }
-  // idle sway + hover swing on the lanyard badge
+  // badge should remain still
   function sway(el) {
-    if (RM) return;
-    el._sway = el.animate(
-      [{ transform: "rotate(-1.1deg)" }, { transform: "rotate(1.1deg)" }],
-      { duration: 3200, iterations: Infinity, direction: "alternate", easing: "ease-in-out" }
-    );
+    if (!el) return;
+    if (el._sway) { el._sway.cancel(); el._sway = null; }
+    el.getAnimations().forEach((a) => { try { a.cancel(); } catch {} });
+    el.style.opacity = "";
+    el.style.transform = "";
   }
-  $("badgeHit").addEventListener("pointerenter", () => {
-    const b = $("badge");
-    if (RM || mode !== "hero") return;
-    b.animate(
-      [
-        { transform: "rotate(0)" },
-        { transform: "rotate(-6deg)" },
-        { transform: "rotate(4deg)" },
-        { transform: "rotate(-2deg)" },
-        { transform: "rotate(0)" },
-      ],
-      { duration: 1400, easing: "ease-out", composite: "add" }
-    );
-  });
+  // badge hover swing removed per request
 
   let started = false;
   function go() {
@@ -392,7 +368,7 @@ export function initHero() {
         { duration: 300 * D, delay: k * 40 * D, easing: "ease-in", fill: "both" }
       );
     });
-    return a.finished;
+    return a.finished.catch(() => {});
   }
   async function switchCase(dir) {
     if (busy || mode !== "case") return;
@@ -409,36 +385,40 @@ export function initHero() {
       nv = vids[ni];
     const D = RM ? 0 : 1;
     const d = dir >= 0 ? 1 : -1;
-    await Promise.all([
-      caseOut(),
-      old
-        .animate(
-          [
-            { opacity: 1, transform: "perspective(1200px) translate3d(0,0,0) rotateY(0deg) scale(1)" },
-            {
-              opacity: 0,
-              transform: `perspective(1200px) translate3d(${-42 * d}px,0,-120px) rotateY(${-10 * d}deg) scale(.96)`,
-            },
-          ],
-          { duration: 420 * D, easing: "cubic-bezier(.5,0,.75,0)", fill: "both" }
-        )
-        .finished,
-    ]);
-    old.pause();
+    try {
+      await Promise.all([
+        caseOut(),
+        old
+          .animate(
+            [
+              { opacity: 1, transform: "perspective(1200px) translate3d(0,0,0) rotateY(0deg) scale(1)" },
+              {
+                opacity: 0,
+                transform: `perspective(1200px) translate3d(${-42 * d}px,0,-120px) rotateY(${-10 * d}deg) scale(.96)`,
+              },
+            ],
+            { duration: 420 * D, easing: "cubic-bezier(.5,0,.75,0)", fill: "both" }
+          )
+          .finished.catch(() => {}),
+      ]);
+    } catch {}
+    try { old.pause(); } catch {}
     idx = ni;
     nv.currentTime = 0;
     nv.preload = "auto";
-    $("flash").animate([{ opacity: 0 }, { opacity: 0.35 }, { opacity: 0 }], { duration: 420 * D });
-    nv.animate(
-      [
-        {
-          opacity: 0,
-          transform: `perspective(1200px) translate3d(${52 * d}px,0,-90px) rotateY(${12 * d}deg) scale(1.03)`,
-        },
-        { opacity: 1, transform: "perspective(1200px) translate3d(0,0,0) rotateY(0deg) scale(1)" },
-      ],
-      { duration: 620 * D, easing: ease, fill: "both" }
-    );
+    try { $("flash").animate([{ opacity: 0 }, { opacity: 0.35 }, { opacity: 0 }], { duration: 420 * D }); } catch {}
+    try {
+      nv.animate(
+        [
+          {
+            opacity: 0,
+            transform: `perspective(1200px) translate3d(${52 * d}px,0,-90px) rotateY(${12 * d}deg) scale(1.03)`,
+          },
+          { opacity: 1, transform: "perspective(1200px) translate3d(0,0,0) rotateY(0deg) scale(1)" },
+        ],
+        { duration: 620 * D, easing: ease, fill: "both" }
+      );
+    } catch {}
     playOnly(ni);
     caseIn(ni, false);
     vids.forEach((v, j) => {
@@ -456,14 +436,8 @@ export function initHero() {
     );
     [$("script"), $("mscript")].forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], o));
     [$("badge"), $("mbadge")].forEach((el) => {
-      el._sway && el._sway.cancel();
-      el.animate(
-        [
-          { opacity: 1, transform: "translateY(0)" },
-          { opacity: 0, transform: "translateY(-110%) rotate(-6deg)" },
-        ],
-        o
-      );
+      el.style.opacity = "0";
+      el.style.transform = "";
     });
     return new Promise((r) => setTimeout(r, 330 * D));
   }
@@ -482,73 +456,114 @@ export function initHero() {
         Object.assign({}, o, { delay: 250 * D })
       )
     );
-    [$("badge"), $("mbadge")].forEach((el) =>
-      el
-        .animate(
-          [
-            { opacity: 0, transform: "translateY(-110%) rotate(6deg)" },
-            { opacity: 1, transform: "translateY(0) rotate(-2deg)", offset: 0.7 },
-            { opacity: 1, transform: "rotate(0)" },
-          ],
-          Object.assign({}, o, { duration: 1100 * D })
-        )
-        .finished.then(() => sway(el))
-    );
+    [$("badge"), $("mbadge")].forEach((el) => { el.style.opacity = "1"; el.style.transform = ""; });
   }
   async function toCase() {
     if (busy || mode !== "hero") return;
     busy = true;
     body.classList.add("busy");
-    await heroOut();
-    idx = 0;
-    vids[0].preload = "auto";
-    if (RM || !transReady) {
+    const watchdog = setTimeout(() => { if (mode !== "case") forceCase(); }, 6500);
+    try {
+      await heroOut();
+      idx = 0;
+      vids[0].preload = "auto";
+      if (RM || !transReady) {
+        place("case");
+        caseplate.style.opacity = 1;
+        clearTimeout(watchdog);
+        arriveCase();
+        return;
+      }
+      // play the Kling dive with an eased speed curve (~1.7 s for the 5 s clip)
+      trans.currentTime = 0;
+      trans.style.opacity = 1;
+      // the hero photo must not ghost through the video's faded edges
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          $("plate").style.visibility = "hidden";
+        })
+      );
+      // hand the crisp cutout over to the video softly instead of popping it off
+      cut
+        .animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-out", fill: "forwards" })
+        .finished.then(() => {
+          cut.getAnimations().forEach((a) => a.cancel());
+          cut.style.opacity = 0;
+        })
+        .catch(() => {});
+      const dur = trans.duration || 5.04;
+      frame.style.setProperty("--glide", "1.6s");
+      frame.classList.add("glide");
       place("case");
-      caseplate.animate([{ opacity: 0 }, { opacity: 1 }], { duration: RM ? 0 : 500, fill: "forwards" });
-      return arriveCase();
+      trans.playbackRate = 2;
+      // never wait forever: play() can stay pending and rAF stalls in background tabs
+      const played = await Promise.race([
+        trans.play().then(() => true).catch(() => false),
+        new Promise((r) => setTimeout(() => r(false), 2500)),
+      ]);
+      if (played) {
+        await new Promise((res) => {
+          let done = false;
+          const finish = () => { if (done) return; done = true; clearTimeout(timer); res(); };
+          let stuck = 0;
+          let lastT = -1;
+          const started = performance.now();
+          const timer = setTimeout(finish, 4500);
+          const tick = () => {
+            if (done) return;
+            const p = Math.min(trans.currentTime / dur, 1);
+            trans.playbackRate = Math.max(1.2, 1.8 + 2.4 * Math.sin(Math.PI * Math.min(p * 1.08, 1)));
+            if (trans.ended || p >= 0.995) { finish(); return; }
+            if (trans.currentTime === lastT) stuck++; else { stuck = 0; lastT = trans.currentTime; }
+            if (stuck > 90 || performance.now() - started > 5000) { finish(); return; }
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+          trans.onended = finish;
+        });
+      }
+      try { trans.pause(); } catch {}
+      caseplate.style.opacity = 1;
+      caseplate.getAnimations().forEach((a) => a.cancel());
+      cut.getAnimations().forEach((a) => a.cancel());
+      cut.style.opacity = 0;
+      $("plate").style.visibility = "hidden";
+      trans.style.opacity = 0;
+      arriveCase();
+    } catch {
+      // failsafe: never leave the page stuck
+      forceCase();
+    } finally {
+      clearTimeout(watchdog);
     }
-    // play the Kling dive with an eased speed curve (~1.7 s for the 5 s clip)
-    trans.currentTime = 0;
-    trans.style.opacity = 1;
-    // the hero photo must not ghost through the video's faded edges
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        $("plate").style.visibility = "hidden";
-      })
-    );
-    // hand the crisp cutout over to the video softly instead of popping it off
-    cut
-      .animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-out", fill: "forwards" })
-      .finished.then(() => {
-        cut.getAnimations().forEach((a) => a.cancel());
-        cut.style.opacity = 0;
-      });
-    const dur = trans.duration || 5.04;
-    frame.style.setProperty("--glide", "1.6s");
-    frame.classList.add("glide");
-    place("case");
-    trans.playbackRate = 2;
-    await trans.play().catch(() => {});
-    await new Promise((res) => {
-      const tick = () => {
-        const p = Math.min(trans.currentTime / dur, 1);
-        trans.playbackRate = Math.max(1.2, 1.8 + 2.4 * Math.sin(Math.PI * Math.min(p * 1.08, 1)));
-        if (trans.ended || p >= 0.995) {
-          res();
-          return;
-        }
-        requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-      trans.onended = res;
-    });
-    trans.pause();
+  }
+  function forceCase() {
+    try { trans.pause(); } catch {}
+    try { caseplate.getAnimations().forEach((a) => a.cancel()); } catch {}
+    try { cut.getAnimations().forEach((a) => a.cancel()); } catch {}
     caseplate.style.opacity = 1;
-    caseplate.getAnimations().forEach((a) => a.cancel());
+    cut.style.opacity = 0;
+    $("plate").style.visibility = "hidden";
     trans.style.opacity = 0;
-    arriveCase();
+    screen.style.opacity = 1;
+    mode = "case";
+    body.classList.add("is-case");
+    body.classList.remove("busy");
+    idx = 0;
+    try { fillCase(0); } catch {}
+    try {
+      vids.forEach((v, j) => {
+        v.getAnimations().forEach((a) => a.cancel());
+        v.style.opacity = j === 0 ? "1" : "0";
+      });
+    } catch {}
+    try { playOnly(0); } catch {}
+    try { caseIn(0, true); } catch {}
+    busy = false;
+    frame.classList.remove("glide");
   }
   function arriveCase() {
+    if (mode === "case") { busy = false; body.classList.remove("busy"); return; }
     mode = "case";
     body.classList.add("is-case");
     body.classList.remove("busy");
@@ -623,275 +638,137 @@ export function initHero() {
     }, 1000 * D);
   }
 
-  /* ---------- 3D motion / parallax ---------- */
-  const frame3d = $("frame3d");
-  const depthGlow = $("depthGlow");
-  const parallaxEls = frame3d ? [...frame3d.querySelectorAll("[data-depth]")] : [];
-  parallaxEls.forEach((el) => {
-    const d = parseFloat(el.dataset.depth || "0");
-    if (d) el.style.setProperty("--depth", String(d));
-  });
-  let ppx = 0, ppy = 0, ptx = 0, ptyTarget = 0, pRaf = 0;
-  function renderParallax() {
-    pRaf = 0;
-    ppx += (ptx - ppx) * 0.085;
-    ppy += (ptyTarget - ppy) * 0.085;
-    if (frame3d) {
-      frame3d.style.setProperty("--px", ppx.toFixed(2) + "px");
-      frame3d.style.setProperty("--py", ppy.toFixed(2) + "px");
-      const rx = (-ppy / 26).toFixed(3);
-      const ry = (ppx / 26).toFixed(3);
-      const lift = mode === "case" ? 0 : 6;
-      frame3d.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) translateZ(${lift}px)`;
-    }
-    if (depthGlow) {
-      depthGlow.style.translate = `${(-ppx * 0.8).toFixed(1)}px ${(-ppy * 0.8).toFixed(1)}px`;
-      depthGlow.style.opacity = (0.55 + Math.min(0.25, (Math.abs(ppx) + Math.abs(ppy)) / 120)).toFixed(3);
-    }
-    if (Math.abs(ptx - ppx) > 0.04 || Math.abs(ptyTarget - ppy) > 0.04) pRaf = requestAnimationFrame(renderParallax);
+  /* ---------- custom code cursor ---------- */
+  const codeCursor = $("codeCursor");
+  const finePointer = matchMedia("(pointer:fine)").matches;
+  if (codeCursor && finePointer) {
+    body.classList.add("has-code-cursor");
+    const moveCursor = (e) => {
+      if (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") return;
+      codeCursor.style.left = e.clientX + "px";
+      codeCursor.style.top = e.clientY + "px";
+      codeCursor.classList.add("is-visible");
+    };
+    addEventListener("pointermove", moveCursor, { passive: true });
+    addEventListener("pointerleave", () => codeCursor.classList.remove("is-visible"));
+    addEventListener("pointerenter", () => codeCursor.classList.add("is-visible"));
   }
-  function queueParallax() {
-    if (!pRaf) pRaf = requestAnimationFrame(renderParallax);
-  }
-  function setParallaxTarget(clientX, clientY) {
-    const nx = (clientX / innerWidth - 0.5) * 2;
-    const ny = (clientY / innerHeight - 0.5) * 2;
-    const amp = mode === "case" ? 11 : 20;
-    ptx = nx * amp;
-    ptyTarget = ny * amp;
-    queueParallax();
-  }
-  addEventListener("pointermove", (e) => {
-    if (e.pointerType === "touch") return;
-    setParallaxTarget(e.clientX, e.clientY);
-  });
-  addEventListener("pointerleave", () => {
-    ptx = 0;
-    ptyTarget = 0;
-    queueParallax();
-  });
 
   /* ---------- 3D hover motion for components ---------- */
-  const ticket = $("ticket");
-  function attachHover3D(el, opts = {}) {
+  function attach3D(el, opts = {}) {
     if (!el) return;
     const max = opts.max ?? 10;
     const lift = opts.lift ?? 10;
-    const scale = opts.scale ?? 1.02;
+    const scale = opts.scale ?? 1.03;
     const active = opts.active ?? (() => true);
-    const press = opts.press ?? true;
-    const shadow = opts.shadow ?? false;
-    const base = opts.base ?? "";
-    const onEnter = opts.onEnter ?? null;
-    const onLeaveCb = opts.onLeave ?? null;
-    let hovering = false;
-
+    const preserve = opts.preserve ?? "";
+    const resetExtra = opts.resetExtra ?? null;
+    let rect = null;
+    const base = () => preserve || "";
+    const onEnter = () => {
+      if (!active()) return;
+      rect = el.getBoundingClientRect();
+      el.style.transition = "transform 120ms ease-out, box-shadow .28s ease, filter .28s ease";
+      el.style.willChange = "transform";
+      if (el._hoverPause) el._hoverPause();
+    };
     const onMove = (e) => {
       if (!active()) return;
-      const r = el.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
-      const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
-      if (!hovering) {
-        hovering = true;
-        if (onEnter) onEnter(el);
-      }
-      el.style.transform = `${base} perspective(900px) rotateX(${(-ny * max).toFixed(2)}deg) rotateY(${(nx * max).toFixed(2)}deg) translate3d(0px, ${(-lift).toFixed(1)}px, ${Math.max(0, lift).toFixed(1)}px) scale(${scale})`;
-      if (shadow) {
-        el.style.boxShadow = `${(-nx * 18).toFixed(1)}px ${(18 - ny * 10).toFixed(1)}px 46px rgba(0,0,0,.22), 0 2px 0 rgba(255,255,255,.95) inset`;
-      }
-      el.classList.add("is-hover3d");
+      if (e.pointerType && e.pointerType === "touch") return;
+      if (!rect) rect = el.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width - 0.5;
+      const y = (e.clientY - rect.top) / rect.height - 0.5;
+      const rx = (-y * max).toFixed(2);
+      const ry = (x * max).toFixed(2);
+      el.style.transition = "transform 90ms ease-out, box-shadow .28s ease, filter .28s ease";
+      el.style.transform = `${base()} perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateZ(${lift}px) scale(${scale})`;
     };
-
     const onLeave = () => {
-      hovering = false;
-      el.style.transform = base;
-      if (shadow) el.style.boxShadow = "";
-      el.classList.remove("is-hover3d");
-      if (onLeaveCb) onLeaveCb(el);
+      rect = null;
+      el.style.transition = "transform 320ms cubic-bezier(.2,.8,.2,1), box-shadow .28s ease, filter .28s ease";
+      el.style.transform = base();
+      el.style.willChange = "";
+      if (resetExtra) resetExtra();
+      if (el._hoverResume) el._hoverResume();
     };
-
-    const onDown = () => {
-      if (!active()) return;
-      el.style.transform = `${base} perspective(900px) translate3d(0px, ${(-Math.max(2, lift - 4)).toFixed(1)}px, 0px) scale(${Math.max(0.96, scale - 0.03)})`;
-    };
-    const onUp = () => {};
-
+    el.addEventListener("pointerenter", onEnter);
     el.addEventListener("pointermove", onMove);
     el.addEventListener("pointerleave", onLeave);
-    if (press) {
-      el.addEventListener("pointerdown", onDown);
-      el.addEventListener("pointerup", onUp);
-    }
   }
 
-  attachHover3D(ticket, {
-    max: 8,
-    lift: 8,
-    scale: 1.01,
-    active: () => mode === "case",
-    shadow: true,
-    onEnter: (el) => { el.style.animation = "none"; },
-    onLeave: (el) => { el.style.animation = ""; el.style.transform = ""; },
+  // nav tags
+  ["navStudio", "navWork", "navContacts", "navDiscuss"].forEach((id) => {
+    attach3D($(id), { max: 12, lift: 12, scale: 1.04 });
   });
 
-  const hoverTargets = [
-    ...document.querySelectorAll(".tag"),
-    $("logo"),
-    $("hint"),
-    $("prev"),
-    $("next"),
-    $("script"),
-    $("wm"),
-    $("mwm"),
-    $("mscript"),
-    ...document.querySelectorAll(".desc .k, .desc p, .desc .num"),
-  ].filter(Boolean);
-
-  hoverTargets.forEach((el) => {
-    if (el.id === "ticket") return;
-    const isNav = el.classList.contains("nav-case");
-    const isTag = el.classList.contains("tag");
-    const isBadge = el.id === "badge";
-    const isDesc = el.closest(".desc");
-    const isLogo = el.id === "logo";
-    const isHint = el.id === "hint";
-    attachHover3D(el, {
-      max: isNav ? 12 : isTag ? 12 : isBadge ? 8 : isDesc ? 7 : 9,
-      lift: isNav ? 10 : isTag ? 8 : isDesc ? 4 : 8,
-      scale: isBadge ? 1.01 : 1.03,
-      active: () => {
-        if (isNav || isDesc) return mode === "case";
-        if (isBadge || isHint) return mode === "hero";
-        if (isLogo) return mode === "case";
-        return true;
-      },
-      shadow: false,
-      press: true,
-      base: (isLogo || isHint) ? "translateX(-50%)" : "",
-      onEnter: isBadge ? (node) => { if (node._sway) { node._sway.cancel(); node._sway = null; } } : null,
-      onLeave: isBadge ? (node) => { node.style.transform = ""; if (mode === "hero") sway(node); } : null,
-    });
+  // logo (keep centered)
+  attach3D($("logo"), {
+    max: 8, lift: 8, scale: 1.04,
+    preserve: "translateX(-50%)",
+    active: () => body.classList.contains("is-case"),
   });
 
-  const screenHit = $("screenHit");
-  const screenEl = $("screen");
-  if (screenHit && screenEl) {
-    const onMove = (e) => {
-      if (mode !== "case") return;
-      const r = screenEl.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
-      const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
-      screenEl.style.transform = `perspective(900px) rotateX(${(-ny * 4).toFixed(2)}deg) rotateY(${(nx * 5).toFixed(2)}deg) translate3d(0px, -4px, 6px) scale(1.008)`;
-    };
-    const onLeave = () => {
-      screenEl.style.transform = "";
-    };
-    screenHit.addEventListener("pointermove", onMove);
-    screenHit.addEventListener("pointerleave", onLeave);
+  // case ticket
+  const ticketEl = $("ticket");
+  if (ticketEl) {
+    ticketEl._hoverPause = () => { ticketEl.style.animationPlayState = "paused"; };
+    ticketEl._hoverResume = () => { ticketEl.style.animationPlayState = ""; };
+    attach3D(ticketEl, { max: 10, lift: 14, scale: 1.02, active: () => mode === "case" && !busy });
   }
 
+  // case nav buttons
+  attach3D($("next"), { max: 10, lift: 10, scale: 1.06, active: () => mode === "case" && !busy });
+  attach3D($("prev"), { max: 10, lift: 10, scale: 1.06, active: () => mode === "case" && !busy });
+
+  // designer badge (card area) - 3D tilt on hover
   const badgeEl = $("badge");
-  const badgeHit = $("badgeHit");
-  if (badgeEl && badgeHit) {
-    const onMove = (e) => {
-      if (mode !== "hero") return;
-      const r = badgeEl.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
-      const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
-      if (badgeEl._sway) { badgeEl._sway.cancel(); badgeEl._sway = null; }
-      badgeEl.style.transform = `perspective(900px) rotateX(${(-ny * 8).toFixed(2)}deg) rotateY(${(nx * 10).toFixed(2)}deg) translate3d(0px, -6px, 8px) scale(1.01)`;
+  if (badgeEl) {
+    let hoverRect = null;
+    const badgeHitEl = () => badgeEl.querySelector(".hit") || $("badgeHit");
+    const getBaseRect = () => {
+      // use the hit area rect; capture once on enter to avoid feedback loop from transformed bounds
+      const hit = badgeHitEl();
+      return hit ? hit.getBoundingClientRect() : badgeEl.getBoundingClientRect();
     };
-    const onLeave = () => {
+    const applyBadgeTilt = (e) => {
+      if (!hoverRect) hoverRect = getBaseRect();
+      const x = (e.clientX - hoverRect.left) / hoverRect.width - 0.5;
+      const y = (e.clientY - hoverRect.top) / hoverRect.height - 0.5;
+      const clamp = (v, m) => Math.max(-m, Math.min(m, v));
+      const ry = clamp(x * 18, 14);
+      const rx = clamp(-y * 14, 10);
+      badgeEl.style.transition = "transform 120ms ease-out, filter .28s ease";
+      badgeEl.style.transformOrigin = "50% 10%";
+      badgeEl.style.willChange = "transform";
+      badgeEl.style.transform = `perspective(1200px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(0)`;
+    };
+    const resetBadgeTilt = () => {
+      hoverRect = null;
+      badgeEl.style.transition = "transform 450ms cubic-bezier(.2,.8,.2,1), filter .28s ease";
       badgeEl.style.transform = "";
-      if (mode === "hero") sway(badgeEl);
+      badgeEl.style.willChange = "";
     };
-    badgeHit.addEventListener("pointermove", onMove);
-    badgeHit.addEventListener("pointerleave", onLeave);
-  }
-
-  /* ---------- custom 3D cursor (</>) ---------- */
-  const cursor = $("cursor3d");
-  const cursorRing = $("cursorRing");
-  const cursorCore = $("cursorCore");
-  const cursorTrail = $("cursorTrail");
-  const finePointer = matchMedia("(pointer:fine)").matches;
-  if (cursor && cursorRing && cursorCore && cursorTrail && finePointer) {
-    body.classList.add("has-cursor");
-    let mx = innerWidth / 2, my = innerHeight / 2;
-    let rx = mx, ry = my, cxp = mx, cyp = my, txp = mx, typ = my;
-    let rafId = 0;
-    let vx = 0, vy = 0, lastX = mx, lastY = my;
-    cursorRing.style.left = rx + "px"; cursorRing.style.top = ry + "px";
-    cursorCore.style.left = cxp + "px"; cursorCore.style.top = cyp + "px";
-    cursorTrail.style.left = txp + "px"; cursorTrail.style.top = typ + "px";
-
-    const renderCursor = () => {
-      rafId = 0;
-      rx += (mx - rx) * 0.18;
-      ry += (my - ry) * 0.18;
-      cxp += (mx - cxp) * 0.28;
-      cyp += (my - cyp) * 0.28;
-      txp += (mx - txp) * 0.10;
-      typ += (my - typ) * 0.10;
-
-      vx = mx - lastX;
-      vy = my - lastY;
-      lastX = mx;
-      lastY = my;
-
-      const rotY = Math.max(-28, Math.min(28, vx * 1.4));
-      const rotX = Math.max(-22, Math.min(22, -vy * 1.2));
-      const stretch = 1 + Math.min(0.22, Math.hypot(vx, vy) / 90);
-
-      cursorRing.style.left = rx + "px";
-      cursorRing.style.top = ry + "px";
-      cursorRing.style.transform = `translate(-50%,-50%) perspective(700px) rotateX(${rotX}deg) rotateY(${rotY}deg) scale(${stretch.toFixed(3)})`;
-
-      cursorCore.style.left = cxp + "px";
-      cursorCore.style.top = cyp + "px";
-
-      cursorTrail.style.left = txp + "px";
-      cursorTrail.style.top = typ + "px";
-
-      const moving = Math.abs(mx - rx) + Math.abs(my - ry) + Math.abs(mx - txp) + Math.abs(my - typ);
-      if (moving > 0.2) rafId = requestAnimationFrame(renderCursor);
+    const bindBadgeHit = () => {
+      const hit = badgeHitEl();
+      if (!hit || hit._tiltBound) return;
+      hit._tiltBound = true;
+      hit.addEventListener("pointerenter", (e) => { hoverRect = getBaseRect(); applyBadgeTilt(e); });
+      hit.addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; applyBadgeTilt(e); });
+      hit.addEventListener("pointerleave", resetBadgeTilt);
     };
-    const ensureCursor = () => { if (!rafId) rafId = requestAnimationFrame(renderCursor); };
-
+    bindBadgeHit();
+    // fallback: coordinate-based hover (uses stable rect while hovering)
     addEventListener("pointermove", (e) => {
-      if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
-      mx = e.clientX;
-      my = e.clientY;
-      cursor.classList.add("is-visible");
-      ensureCursor();
+      if (mode !== "hero" || busy) { if (hoverRect) resetBadgeTilt(); return; }
+      if (e.clientX === 0 && e.clientY === 0) return;
+      const hit = badgeHitEl();
+      if (!hit) return;
+      const r = hoverRect || hit.getBoundingClientRect();
+      const over = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      if (over) applyBadgeTilt(e);
+      else if (hoverRect) resetBadgeTilt();
     }, { passive: true });
-
-    addEventListener("pointerdown", () => cursor.classList.add("is-down"));
-    addEventListener("pointerup", () => cursor.classList.remove("is-down"));
-    addEventListener("pointerleave", () => cursor.classList.remove("is-visible"));
-    addEventListener("pointerenter", () => cursor.classList.add("is-visible"));
-
-    const interactiveSelector = "button, a, .screen-hit, .hit, .tag, .nav-case, [role='button']";
-    document.addEventListener("pointerover", (e) => {
-      const t = e.target;
-      if (!(t instanceof Element)) return;
-      cursor.classList.toggle("is-link", !!t.closest(interactiveSelector));
-    });
-    document.addEventListener("pointerout", (e) => {
-      const t = e.target;
-      if (!(t instanceof Element)) return;
-      if (t.closest(interactiveSelector)) cursor.classList.toggle("is-link", !!(e.relatedTarget instanceof Element && e.relatedTarget.closest(interactiveSelector)));
-    });
-
-    // sync cursor mode with scene mode
-    const syncCursorMode = () => {
-      cursor.classList.toggle("is-case", body.classList.contains("is-case"));
-    };
-    new MutationObserver(syncCursorMode).observe(body, { attributes: true, attributeFilter: ["class"] });
-    syncCursorMode();
+    document.addEventListener("pointerleave", () => { if (hoverRect) resetBadgeTilt(); });
   }
 
   /* ---------- input ---------- */
