@@ -1,4 +1,4 @@
-export function initHero() {
+﻿export function initHero() {
   if (window.__haldorenInit) return;
   window.__haldorenInit = true;
   document.documentElement.classList.add("js");
@@ -34,21 +34,21 @@ export function initHero() {
       title: "VELL LOOKBOOK",
       r: ["STUDIO VELL", "E-COMMERCE", "2026"],
       k: "// vell lookbook",
-      d: "— a runway lookbook where every look steps forward on scroll and the cart follows along.",
+      d: "â€” a runway lookbook where every look steps forward on scroll and the cart follows along.",
     },
     {
       v: R2 + "vasari-vhs-hero.mp4",
       title: "VASARI SHELF",
       r: ["VASARI ARCHIVE", "PORTFOLIO", "2026"],
       k: "// vasari shelf",
-      d: "— a director's archive told as a shelf of tapes: pull one out and its story plays.",
+      d: "â€” a director's archive told as a shelf of tapes: pull one out and its story plays.",
     },
     {
       v: R2 + "living-portrait-hero.mp4",
       title: "MINA PORTRAIT",
       r: ["MINA 3D", "PERSONAL SITE", "2025"],
       k: "// mina portrait",
-      d: "— a 3D creator's homepage where the portrait follows your cursor and pulls faces.",
+      d: "â€” a 3D creator's homepage where the portrait follows your cursor and pulls faces.",
     },
   ];
   const RM = false; // motion kept on; user-requested 3D/hover animations should always run
@@ -74,7 +74,7 @@ export function initHero() {
   mb.querySelectorAll("[id]").forEach((e) => e.removeAttribute("id"));
   $("mbadge").appendChild(mb);
 
-  // transition clip: fetch whole into memory (single keyframe → no seeking)
+  // transition clip: fetch whole into memory (single keyframe â†’ no seeking)
   let transReady = false;
   fetch(A.trans)
     .then((r) => r.blob())
@@ -117,7 +117,7 @@ export function initHero() {
       const cover = Math.max(W / 1440, H / 810),
         u = Math.min(W / 1440, H / 900);
       if (m === "hero") return { s: cover, x: (W - 1440 * cover) / 2, y: 0 };
-      // case: the whole laptop (top 79 → base 762) must fit between the nav and the bottom edge
+      // case: the whole laptop (top 79 â†’ base 762) must fit between the nav and the bottom edge
       const top = 66 * u,
         fit = (H - top - 28 * u) / (762 - 79);
       if (fit >= cover) {
@@ -172,11 +172,11 @@ export function initHero() {
     const wm = $("wm");
     wm.style.left = vl + pad * 0.6 + "px";
     wm.style.width = vr - vl - pad * 1.2 + "px";
-    const bl = Math.min(986, vr - pad - 417);
+    const bl = Math.min(965, vr - pad - 417);
     $("badge").style.left = bl + "px";
-    // keep the whole card visible with a gap below it (card bottom ≈ 935 in badge units)
+    // keep the whole card visible with a gap below it (scaled badge: 0.84)
     const vb = Math.min(810, (innerHeight - p.y) / p.s);
-    $("badge").style.top = Math.min(-165, vb - 56 / p.s - 935) + "px";
+    $("badge").style.top = Math.min(-135, vb - 56 / p.s - 785) + "px";
     $("script").style.left = vl + pad + 70 + "px";
   }
   function setUnit() {
@@ -427,7 +427,7 @@ export function initHero() {
     setTimeout(() => (busy = false), 640 * D);
   }
 
-  /* ---------- hero → laptop dive ---------- */
+  /* ---------- hero â†’ laptop dive ---------- */
   function heroOut() {
     const D = RM ? 0 : 1,
       o = { duration: 380 * D, easing: "cubic-bezier(.5,0,.75,0)", fill: "forwards" };

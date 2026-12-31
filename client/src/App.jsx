@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+﻿import { useEffect } from "react";
 import { initHero } from "./heroInit";
 import "./App.css";
 
@@ -70,7 +70,7 @@ const HERO_HTML = `
     </div>
     <div class="desc" id="desc">
       <div class="k" id="dKey">// vell lookbook</div>
-      <p id="dText">— a runway lookbook where every look steps forward on scroll and the cart follows along.</p>
+      <p id="dText">�?" a runway lookbook where every look steps forward on scroll and the cart follows along.</p>
       <div class="num" id="dNum">01 / 03</div>
     </div>
     <button class="nav-case prev dim" id="prev" aria-label="Previous case">
@@ -85,9 +85,89 @@ const HERO_HTML = `
 </div>
 `;
 
+function initBadge3D() {
+  const badge = document.getElementById("badge");
+  const hit = document.getElementById("badgeHit");
+  if (!badge) return;
+
+  let rx = 0, ry = 0, rz = 0;
+  let trx = 0, try_ = 0, trz = 0;
+  let mx = 50, my = 35;
+  let hovering = false;
+  let rafId = 0;
+
+  const onMove = (e) => {
+    const rect = (hit || badge).getBoundingClientRect();
+    const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2));
+    const ny = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height - 0.5) * 2));
+
+    if (hovering) {
+      trx = -ny * 18; // strong 3D vertical tilt on card hover
+      try_ = nx * 22; // strong 3D horizontal turn on card hover
+      trz = -nx * 4.5; // realistic lanyard swing angle
+      mx = (nx * 0.5 + 0.5) * 100;
+      my = (ny * 0.5 + 0.5) * 100;
+    } else {
+      // Subtle ambient 3D reaction to global cursor movement
+      const gx = (e.clientX / window.innerWidth - 0.5) * 2;
+      const gy = (e.clientY / window.innerHeight - 0.5) * 2;
+      trx = -gy * 4;
+      try_ = gx * 6;
+      trz = -gx * 1.5;
+    }
+  };
+
+  const target = hit || badge;
+  const onEnter = () => {
+    hovering = true;
+    badge.style.setProperty("--b-sheen", "0.75");
+  };
+
+  const onLeave = () => {
+    hovering = false;
+    trx = 0;
+    try_ = 0;
+    trz = 0;
+    badge.style.setProperty("--b-sheen", "0.25");
+  };
+
+  target.addEventListener("pointerenter", onEnter);
+  target.addEventListener("pointerleave", onLeave);
+  window.addEventListener("pointermove", onMove, { passive: true });
+
+  const tick = (t) => {
+    // Gentle continuous 3D pendulum sway when idle
+    const idleSwing = Math.sin(t * 0.0016) * (hovering ? 0.35 : 1.35);
+    const idleTiltY = Math.cos(t * 0.0012) * (hovering ? 0.6 : 2.8);
+
+    rx += (trx - rx) * 0.12;
+    ry += (try_ + idleTiltY - ry) * 0.12;
+    rz += (trz + idleSwing - rz) * 0.1;
+
+    badge.style.setProperty("--b-rx", `${rx.toFixed(2)}deg`);
+    badge.style.setProperty("--b-ry", `${ry.toFixed(2)}deg`);
+    badge.style.setProperty("--b-rz", `${rz.toFixed(2)}deg`);
+    badge.style.setProperty("--b-mx", `${mx.toFixed(1)}%`);
+    badge.style.setProperty("--b-my", `${my.toFixed(1)}%`);
+    badge.style.setProperty("--b-sx", `${(-ry * 0.9).toFixed(1)}px`);
+
+    rafId = requestAnimationFrame(tick);
+  };
+
+  rafId = requestAnimationFrame(tick);
+  return () => {
+    cancelAnimationFrame(rafId);
+    window.removeEventListener("pointermove", onMove);
+    target.removeEventListener("pointerenter", onEnter);
+    target.removeEventListener("pointerleave", onLeave);
+  };
+}
+
 export default function App() {
   useEffect(() => {
     initHero();
+    const cleanupBadge = initBadge3D();
+    return cleanupBadge;
   }, []);
 
   return <div dangerouslySetInnerHTML={{ __html: HERO_HTML }} />;
