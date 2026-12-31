@@ -9,15 +9,11 @@
   const CF =
     "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/";
   const A = {
-    plate: HX(
-      CF + "hf_20261111_001031_a09dc558-2c69-4e05-83a4-5f01ebdd1363.png"
-    ),
+    plate: "/hero.png",
     casePlate: HX(
       CF + "hf_20261111_001031_4a7c3fd9-2168-4219-9736-096a17bbb0e2.png"
     ),
-    cut: HX(
-      CF + "hf_20261111_001143_ec356b1a-50a2-4b50-82fc-e346c914a406.png"
-    ),
+    cut: "/hero-cut.png",
     badge:
       "https://images.higgs.ai/?default=1&output=webp&url=" +
       encodeURIComponent(
@@ -30,21 +26,21 @@
   const R2 = "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/";
   const CASES = [
     {
-      v: R2 + "vell-lookbook.mp4",
+      v: "",
       title: "VELL LOOKBOOK",
       r: ["STUDIO VELL", "E-COMMERCE", "2026"],
       k: "// vell lookbook",
       d: "â€” a runway lookbook where every look steps forward on scroll and the cart follows along.",
     },
     {
-      v: R2 + "vasari-vhs-hero.mp4",
+      v: "",
       title: "VASARI SHELF",
       r: ["VASARI ARCHIVE", "PORTFOLIO", "2026"],
       k: "// vasari shelf",
       d: "â€” a director's archive told as a shelf of tapes: pull one out and its story plays.",
     },
     {
-      v: R2 + "living-portrait-hero.mp4",
+      v: "",
       title: "MINA PORTRAIT",
       r: ["MINA 3D", "PERSONAL SITE", "2025"],
       k: "// mina portrait",
@@ -65,8 +61,8 @@
   cut.src = A.cut;
   caseplate.src = A.casePlate;
   $("badgeImg").src = A.badge;
-  document.querySelector(".card .ph").style.backgroundImage =
-    'url("' + A.cut + '")';
+  const cardPhoto = document.querySelector(".card .ph");
+  if (cardPhoto) cardPhoto.style.backgroundImage = 'url("/badge-photo.png")';
   // mobile badge = clone of the frame badge
   const mb = $("badge").cloneNode(true);
   mb.id = "";
@@ -94,15 +90,18 @@
       transReady = true;
     });
 
-  // screen videos (only one ever plays)
+  // screen videos (only one ever plays) — skip when no video URL
   const vids = CASES.map((c, i) => {
     const v = document.createElement("video");
     v.muted = true;
     v.loop = true;
     v.playsInline = true;
-    v.preload = i === 0 ? "auto" : "metadata";
-    v.crossOrigin = "anonymous";
-    v.src = c.v;
+    v.preload = "none";
+    if (c.v) {
+      v.preload = i === 0 ? "auto" : "metadata";
+      v.crossOrigin = "anonymous";
+      v.src = c.v;
+    }
     screen.insertBefore(v, $("flash"));
     return v;
   });
@@ -177,7 +176,7 @@
     // keep the whole card visible with a gap below it (scaled badge: 0.84)
     const vb = Math.min(810, (innerHeight - p.y) / p.s);
     $("badge").style.top = Math.min(-135, vb - 56 / p.s - 785) + "px";
-    $("script").style.left = vl + pad + 70 + "px";
+    $("script").style.left = "88px";
   }
   function setUnit() {
     if (!isMobile())
@@ -291,11 +290,12 @@
   function playOnly(i) {
     vids.forEach((v, j) => {
       if (j !== i) {
-        v.pause();
+        try { v.pause(); } catch {}
       }
     });
     const v = vids[i];
-    v.currentTime = 0;
+    if (!v || !v.getAttribute("src")) return;
+    try { v.currentTime = 0; } catch {}
     const p = v.play();
     if (p) p.catch(() => {});
   }
@@ -713,6 +713,6 @@
   $("logo").onclick = () => toHero();
   $("next").onclick = () => switchCase(1);
   $("prev").onclick = () => switchCase(-1);
-  $("screenHit").onclick = () => switchCase(1);
   ["navContacts", "navDiscuss"].forEach((id) => ($(id).onclick = (e) => e.preventDefault()));
 }
+

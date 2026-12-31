@@ -1,4 +1,4 @@
-:root{
+﻿:root{
   --bg-top:#f6fbf8;--bg-mid:#e8f3ee;--bg-bot:#d6e8df;
   --green-900:#f3f8f6;--green-800:#eaf3ef;--green-700:#dcebe4;--mint:#d7efe4;
   --ink:#14211c;--paper:#fff;
@@ -10,7 +10,18 @@ html,body{height:100%;overflow:hidden;background:var(--bg-top);color:var(--ink);
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* ---------- stage + scene frame (1440x810, the video's own frame) ---------- */
-.stage{position:fixed;inset:0;overflow:hidden;background:linear-gradient(180deg,var(--bg-top) 0%,#edf6f2 38%,#dcebe4 100%);perspective:1800px;perspective-origin:50% 45%}
+/* 1. Stage & 16:9 Scene Frame (1440 / 810 = 16:9) */
+.stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--bg-top) 0%, #edf6f2 38%, #dcebe4 100%);
+  perspective: 1800px;
+  perspective-origin: 50% 45%;
+  z-index: 1;
+}
 .bg-glow{position:absolute;border-radius:50%;pointer-events:none;z-index:0;filter:blur(2px)}
 .bg-glow-a{
   width:min(60vw,900px);height:min(60vw,900px);
@@ -31,21 +42,125 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   filter:blur(6px);
   opacity:.9;
 }
-.frame{position:absolute;left:0;top:0;width:1440px;height:810px;transform-origin:0 0;will-change:transform;transform-style:preserve-3d}
+.frame {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1440px;
+  height: 810px;
+  aspect-ratio: 16 / 9;
+  transform-origin: 0 0;
+  will-change: transform;
+  transform-style: preserve-3d;
+}
 .frame.glide{transition:transform var(--glide,1.7s) cubic-bezier(.65,0,.35,1)}
 .frame-3d{position:absolute;inset:0;transform-style:preserve-3d}
 .depth-glow{position:absolute;left:18%;top:12%;width:64%;height:72%;border-radius:50%;background:radial-gradient(ellipse at center,rgba(190,235,215,.55) 0%,rgba(170,220,200,.18) 35%,rgba(255,255,255,0) 72%);filter:blur(18px);opacity:.85;transform:translateZ(-120px) scale(1.05);pointer-events:none;z-index:1;transition:opacity .5s ease}
 body.is-case .depth-glow{opacity:.45;transform:translateZ(-120px) scale(1.18)}
-.layer{position:absolute;left:0;width:1440px;height:956.25px;display:block;user-select:none;pointer-events:none}
-.plate{top:-73.125px;--depth:0.35}
-.cut{top:-73.125px;z-index:4;--depth:1.05;filter:drop-shadow(0 18px 28px rgba(0,0,0,.18))}
-.caseplate{top:-105.47px;opacity:0;z-index:7;--depth:0.55}
-.trans{position:absolute;inset:0;width:1440px;height:810px;opacity:0;z-index:6;pointer-events:none;object-fit:cover}
+/* 2. Hero Image Layers locked to 16:9 (1440x810) */
+.layer,
+.plate,
+.cut,
+.trans {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1440px;
+  height: 810px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: 50% 0%;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* 16:9 source images (2688x1512) */
+.plate,
+.cut {
+  position: absolute;
+  left: 0;
+  top: -50px;
+  width: 1440px;
+  height: 810px;
+  transform: none;
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+
+/* Plate feathered at top edge into .stage background */
+.plate {
+  z-index: 2;
+  --depth: 0.35;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 5%, #000 100%) !important;
+  mask-image: linear-gradient(180deg, transparent 0%, #000 5%, #000 100%) !important;
+}
+
+.cut {
+  z-index: 5;
+  --depth: 1.05;
+  filter: none;
+}
+
+/* Restore .caseplate to its original 128:85 frame alignment around .screen */
+.caseplate {
+  position: absolute;
+  left: 0;
+  top: -105.47px;
+  width: 1440px;
+  height: 956.25px;
+  aspect-ratio: auto;
+  object-fit: fill;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 7;
+  --depth: 0.55;
+}
+
+.trans {
+  position: absolute;
+  inset: 0;
+  width: 1440px;
+  height: 810px;
+  opacity: 0;
+  z-index: 6;
+  pointer-events: none;
+  object-fit: cover;
+}
 
 /* giant wordmark behind the man */
-.wm{position:absolute;left:0;top:0;width:1440px;height:260px;z-index:3;overflow:visible;--depth:0.7}
+/* Giant wordmark sits BEHIND the cutout subject */
+.wm {
+  position: absolute;
+  left: 0;
+  top: 10px;
+  width: 1440px;
+  height: 260px;
+  z-index: 3;
+  opacity: 1;
+  mix-blend-mode: normal;
+  overflow: visible;
+  --depth: 0.7;
+}
 .wm text{font-family:"Inter Tight";font-weight:900;font-size:268px;letter-spacing:-6px}
-.script{position:absolute;z-index:6;left:900px;top:148px;font-family:"Caveat Brush",cursive;font-size:82px;line-height:1;color:#3f8a6e;letter-spacing:-.5px;transform:rotate(-8deg);transform-origin:0 50%;white-space:nowrap;text-shadow:0 2px 14px rgba(47,122,95,.10), 0 18px 30px rgba(40,80,64,.06);--depth:1.35}
+.script {
+  position: absolute;
+  z-index: 6;
+  left: 88px;
+  top: 178px;
+  font-family: "Caveat Brush", cursive;
+  font-size: 82px;
+  line-height: 1;
+  color: #3f8a6e;
+  letter-spacing: -.5px;
+  transform: rotate(-8deg);
+  transform-origin: 0 50%;
+  white-space: nowrap;
+  text-shadow: 0 2px 14px rgba(47, 122, 95, .10), 0 18px 30px rgba(40, 80, 64, .06);
+  --depth: 1.35;
+}
 
 /* lanyard badge (scaled down ~16% from top hinge) */
 .badge{
@@ -128,7 +243,19 @@ body.is-case .depth-glow{opacity:.45;transform:translateZ(-120px) scale(1.18)}
 .card h4{font-size:30px;line-height:.95;font-weight:800;letter-spacing:-.5px;transform:translateZ(14px)}
 .card .yr{position:absolute;right:16px;top:62px;font-size:11px;font-weight:700;transform:translateZ(12px)}
 .card .role{margin-top:12px;padding-top:5px;border-top:1px solid #222;font-size:9.5px;font-weight:700;letter-spacing:.2px;transform:translateZ(10px)}
-.card .ph{width:92px;height:112px;margin:12px auto 12px;border-radius:6px;background:#dfe4e1 url() no-repeat;background-size:471px 313px;background-position:-212px -16px;box-shadow:0 6px 14px rgba(0,0,0,.12), inset 0 0 0 1px rgba(0,0,0,.06);transform:translateZ(22px)}
+.card .ph {
+  width: 92px;
+  height: 112px;
+  margin: 12px auto 12px;
+  border-radius: 6px;
+  background-color: #e6ebe8 !important;
+  background-image: url("/badge-photo.png") !important;
+  background-repeat: no-repeat !important;
+  background-size: cover !important;
+  background-position: center 15% !important;
+  box-shadow: 0 6px 14px rgba(0,0,0,.12), inset 0 0 0 1px rgba(0, 0, 0, .06);
+  transform: translateZ(22px);
+}
 .card .row{display:flex;justify-content:space-between;align-items:flex-end;font-size:9px;font-weight:700;letter-spacing:.2px;padding:6px 0 3px;border-bottom:1.5px dotted #333;transform:translateZ(10px)}
 .card .row b{font-weight:600}
 
@@ -310,4 +437,44 @@ body.has-code-cursor .code-cursor.is-visible{opacity:1}
   color:#1f5f47;
   text-shadow:0 1px 0 rgba(255,255,255,.65), 0 0 12px rgba(190,255,228,.75);
   user-select:none;
+}
+
+/* Eliminate top white gap completely */
+.frame.d-fade,
+.frame.m-fade {
+  --m0: 0px !important;
+  --mt: 0px !important;
+}
+
+.stage {
+  background: linear-gradient(180deg, #0a3b28 0%, #143f2c 38%, #2a5540 100%) !important;
+}
+
+/* Hide case videos inside the laptop screen */
+.screen video {
+  display: none !important;
+}
+
+/* Disable the full-screen click blocker so you can interact with your project inside the laptop */
+.screen-hit {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+/* Clean interactive project container inside the laptop display */
+.screen {
+  background: #f6fbf8; /* clean light studio canvas (or change to #0f1714 for dark mode) */
+  pointer-events: auto;
+}
+
+.screen-content {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
 }

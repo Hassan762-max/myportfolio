@@ -39,8 +39,12 @@ const HERO_HTML = `
       </div>
       <video class="trans" id="trans" muted playsinline preload="auto"></video>
       <img class="layer caseplate" id="caseplate" alt="">
-      <div class="screen" id="screen"><div class="flash" id="flash"></div></div>
-      <div class="screen-hit" id="screenHit" title="Next case"></div>
+      <div class="screen" id="screen">
+        <div class="flash" id="flash"></div>
+        <div class="screen-content" id="screenContent">
+          <!-- Your custom project UI / showcase goes here -->
+        </div>
+      </div>
     </div>
   </div>
 </div>
