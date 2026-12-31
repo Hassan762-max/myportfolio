@@ -48,9 +48,9 @@ body.is-case .depth-glow{opacity:.45;transform:translateZ(-120px) scale(1.18)}
 .script{position:absolute;z-index:6;left:900px;top:148px;font-family:"Caveat Brush",cursive;font-size:82px;line-height:1;color:#3f8a6e;letter-spacing:-.5px;transform:rotate(-8deg);transform-origin:0 50%;white-space:nowrap;text-shadow:0 2px 14px rgba(47,122,95,.10), 0 18px 30px rgba(40,80,64,.06);--depth:1.35}
 
 /* lanyard badge */
-.badge{position:absolute;z-index:5;left:986px;top:-165px;width:582px;height:1030px;transform-origin:288px 0;pointer-events:none;filter:drop-shadow(0 18px 26px rgba(0,0,0,.24));--depth:1.55}
+.badge{position:absolute;z-index:5;left:986px;top:-165px;width:582px;height:1030px;pointer-events:none;filter:drop-shadow(0 18px 26px rgba(0,0,0,.24))}
 .badge img{width:100%;height:100%;display:block}
-.badge .hit{position:absolute;left:160px;top:470px;width:262px;height:440px;pointer-events:auto;cursor:pointer}
+.badge .hit{position:absolute;left:160px;top:470px;width:262px;height:440px;pointer-events:none}
 .card{position:absolute;left:172px;top:536px;width:238px;height:392px;color:#141615;padding:20px 16px 0 16px;font-family:"Inter Tight"}
 .card h4{font-size:30px;line-height:.95;font-weight:800;letter-spacing:-.5px}
 .card .yr{position:absolute;right:16px;top:62px;font-size:11px;font-weight:700}
@@ -85,7 +85,7 @@ body.is-case .hint,body.busy .hint{visibility:hidden}
 
 /* case UI */
 .case{position:absolute;inset:0;pointer-events:none;perspective:1400px}
-.ticket{position:absolute;right:calc(var(--n)*32);top:calc(var(--n)*98);width:calc(var(--n)*348);height:calc(var(--n)*182);background:linear-gradient(180deg,#ffffff 0%,#f4f7f5 100%);color:var(--ink);border-radius:calc(var(--n)*3);box-shadow:0 calc(var(--n)*18) calc(var(--n)*40) rgba(0,0,0,.28),0 calc(var(--n)*2) 0 rgba(255,255,255,.9) inset;padding:calc(var(--n)*26) calc(var(--n)*34) 0 calc(var(--n)*44);transform-origin:50% 20%;opacity:0;transform-style:preserve-3d;will-change:transform;transition:box-shadow .35s ease, transform .18s ease-out, rotate .18s ease-out, translate .18s ease-out;pointer-events:auto;isolation:isolate}
+.ticket{position:absolute;right:calc(var(--n)*32);top:calc(var(--n)*98);width:calc(var(--n)*348);height:calc(var(--n)*182);background:linear-gradient(180deg,#ffffff 0%,#f4f7f5 100%);color:var(--ink);border-radius:calc(var(--n)*3);box-shadow:0 calc(var(--n)*18) calc(var(--n)*40) rgba(0,0,0,.28),0 calc(var(--n)*2) 0 rgba(255,255,255,.9) inset;padding:calc(var(--n)*26) calc(var(--n)*34) 0 calc(var(--n)*44);transform-origin:50% 20%;opacity:0;transition:box-shadow .35s ease;pointer-events:auto;isolation:isolate}
 .ticket::before{content:"";position:absolute;inset:-26px -30px;border-radius:20px;background:radial-gradient(ellipse at 50% 45%, rgba(175,245,218,.78) 0%, rgba(110,210,168,.38) 32%, rgba(47,122,95,.12) 56%, rgba(47,122,95,0) 74%);filter:blur(16px);opacity:0;transform:scale(.94);transition:opacity .32s ease, transform .32s ease;z-index:-1;pointer-events:none}
 .ticket::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(120deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 42%,rgba(0,0,0,.03) 100%);pointer-events:none}
 .ticket:hover{box-shadow:0 calc(var(--n)*28) calc(var(--n)*56) rgba(0,0,0,.30),0 calc(var(--n)*2) 0 rgba(255,255,255,.95) inset,0 0 0 1px rgba(150,230,198,.38),0 0 36px rgba(120,215,175,.28),0 0 80px rgba(90,185,145,.14)}
