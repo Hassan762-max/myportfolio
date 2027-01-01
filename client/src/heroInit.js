@@ -47,7 +47,7 @@
   const RM = false; // motion kept on; user-requested 3D/hover animations should always run
   const $ = (id) => document.getElementById(id);
   const frame = $("frame"),
-    trans = $("trans"),
+    // const trans = document.getElementById("trans"); // #trans scroll-transition video disabled
     screen = $("screen"),
     caseplate = $("caseplate"),
     cut = $("cut"),
@@ -67,25 +67,31 @@
   mb.querySelectorAll("[id]").forEach((e) => e.removeAttribute("id"));
   $("mbadge").appendChild(mb);
 
-  // transition clip: fetch whole into memory (single keyframe â†’ no seeking)
-  let transReady = false;
-  fetch(A.trans)
-    .then((r) => r.blob())
-    .then((b) => {
-      trans.src = URL.createObjectURL(b);
-      trans.load();
-      trans.addEventListener(
-        "loadeddata",
-        () => {
-          transReady = true;
-        },
-        { once: true }
-      );
-    })
-    .catch(() => {
-      trans.src = A.trans;
-      transReady = true;
-    });
+  // --- Scroll transition video (#trans) commented out (re-enable by uncommenting) ---
+  // let transReady = false;
+  // trans.preload = "auto";
+  // trans.muted = true;
+  // trans.playsInline = true;
+  // fetch(A.trans)
+  //   .then((r) => r.blob())
+  //   .then((b) => {
+  //     trans.src = URL.createObjectURL(b);
+  //     trans.load();
+  //     trans.addEventListener(
+  //       "loadeddata",
+  //       () => {
+  //         transReady = true;
+  //         try {
+  //           trans.pause();
+  //         } catch {}
+  //       },
+  //       { once: true }
+  //     );
+  //   })
+  //   .catch(() => {
+  //     trans.src = A.trans;
+  //     transReady = true;
+  //   });
 
   // single project demo video inside the laptop screen
   const caseVideo = $("caseVideo");
@@ -99,16 +105,23 @@
         caseVideo.preload = "auto";
         caseVideo.load();
       } else {
-        try { caseVideo.pause(); } catch {}
+        try {
+          caseVideo.pause();
+        } catch {}
         caseVideo.removeAttribute("src");
         caseVideo.load();
       }
     }
     if (src) {
+      try {
+        caseVideo.currentTime = 0;
+      } catch {}
       const p = caseVideo.play();
       if (p) p.catch(() => {});
     } else {
-      try { caseVideo.pause(); } catch {}
+      try {
+        caseVideo.pause();
+      } catch {}
     }
   }
 
@@ -122,7 +135,7 @@
       const cover = Math.max(W / 1440, H / 810),
         u = Math.min(W / 1440, H / 900);
       if (m === "hero") return { s: cover, x: (W - 1440 * cover) / 2, y: 0 };
-      // case: the whole laptop (top 79 â†’ base 762) must fit between the nav and the bottom edge
+      // case: the whole laptop (top 79 → base 762) must fit between the nav and the bottom edge
       const top = 66 * u,
         fit = (H - top - 28 * u) / (762 - 79);
       if (fit >= cover) {
@@ -197,7 +210,13 @@
   addEventListener("resize", () => {
     setUnit();
     frame.classList.remove("glide");
-    place(mode === "case" ? "case" : "hero");
+    if (caseSettled) {
+      place("case");
+    } else if (currentProgress <= 0.001 && targetProgress <= 0) {
+      place("hero");
+    } else {
+      placeForProgress(currentProgress);
+    }
   });
   setUnit();
   place("hero");
@@ -247,14 +266,24 @@
         { duration: 900, delay: 1050, easing: "cubic-bezier(.5,0,.3,1)" }
       )
     );
-    [$("badge"), $("mbadge")].forEach((el) => { show(el); el.style.transform = ""; });
+    [$("badge"), $("mbadge")].forEach((el) => {
+      show(el);
+      el.style.transform = "";
+    });
     anim($("hint"), [{ opacity: 0 }, { opacity: 0.85 }], { duration: 600, delay: 1800 });
   }
   // badge should remain still
   function sway(el) {
     if (!el) return;
-    if (el._sway) { el._sway.cancel(); el._sway = null; }
-    el.getAnimations().forEach((a) => { try { a.cancel(); } catch {} });
+    if (el._sway) {
+      el._sway.cancel();
+      el._sway = null;
+    }
+    el.getAnimations().forEach((a) => {
+      try {
+        a.cancel();
+      } catch {}
+    });
     el.style.opacity = "";
     el.style.transform = "";
   }
@@ -279,8 +308,8 @@
   setTimeout(go, 4000); // failsafe
 
   /* ---------- case content ---------- */
-  let idx = 0,
-    busy = false;
+  let idx = 0;
+  let busyCase = false;
   function fillCase(i) {
     const c = CASES[i];
     $("tTitle").textContent = c.title;
@@ -314,13 +343,15 @@
       ],
       { duration: 820 * D, easing: ease, fill: "both", delay: first ? 150 * D : 0 }
     );
-    ta.finished.then(() => {
-      if (t.getAnimations().includes(ta)) {
-        ta.commitStyles();
-        ta.cancel();
-        t.style.transform = "";
-      }
-    }).catch(() => {});
+    ta.finished
+      .then(() => {
+        if (t.getAnimations().includes(ta)) {
+          ta.commitStyles();
+          ta.cancel();
+          t.style.transform = "";
+        }
+      })
+      .catch(() => {});
     [...$("desc").children].forEach((el, k) => {
       el.getAnimations().forEach((a) => a.cancel());
       const a = el.animate(
@@ -330,13 +361,15 @@
         ],
         { duration: 620 * D, delay: (first ? 250 : 90) * D + k * 70 * D, easing: ease, fill: "both" }
       );
-      a.finished.then(() => {
-        if (el.getAnimations().includes(a)) {
-          a.commitStyles();
-          a.cancel();
-          el.style.transform = "";
-        }
-      }).catch(() => {});
+      a.finished
+        .then(() => {
+          if (el.getAnimations().includes(a)) {
+            a.commitStyles();
+            a.cancel();
+            el.style.transform = "";
+          }
+        })
+        .catch(() => {});
     });
   }
   function caseOut() {
@@ -356,7 +389,7 @@
       { duration: 380 * D, easing: "cubic-bezier(.5,0,.75,0)", fill: "both" }
     );
     [...$("desc").children].forEach((el, k) => {
-      el.getAnimations().forEach((a) => a.cancel());
+      el.getAnimations().forEach((a2) => a2.cancel());
       el.animate(
         [
           { opacity: 1, transform: "perspective(900px) translate3d(0,0,0) rotateX(0deg)" },
@@ -368,277 +401,449 @@
     return a.finished.catch(() => {});
   }
   async function switchCase(dir) {
-    if (busy || mode !== "case") return;
+    if (busyCase || !caseSettled) return;
     const ni = idx + dir;
-    if (ni < 0) return toHero();
+    if (ni < 0) return rewindToHero();
     if (ni >= CASES.length) {
       return swapTo(0, dir);
     }
     swapTo(ni, dir);
   }
   async function swapTo(ni, dir = 1) {
-    busy = true;
+    busyCase = true;
     const D = RM ? 0 : 1;
     const d = dir >= 0 ? 1 : -1;
     try {
-      const outAnims = [caseOut()];
-      if (caseVideo) {
-        outAnims.push(
-          caseVideo
-            .animate(
-              [
-                { opacity: 1, transform: "perspective(1200px) translate3d(0,0,0) rotateY(0deg) scale(1)" },
-                {
-                  opacity: 0,
-                  transform: `perspective(1200px) translate3d(${-42 * d}px,0,-120px) rotateY(${-10 * d}deg) scale(.96)`,
-                },
-              ],
-              { duration: 420 * D, easing: "cubic-bezier(.5,0,.75,0)", fill: "both" }
-            )
-            .finished.catch(() => {})
-        );
-      }
-      await Promise.all(outAnims);
-    } catch {}
-    idx = ni;
-    try { $("flash").animate([{ opacity: 0 }, { opacity: 0.12 }, { opacity: 0 }], { duration: 420 * D }); } catch {}
-    setCaseVideo(ni);
-    try {
-      if (caseVideo) {
-        caseVideo.getAnimations().forEach((a) => a.cancel());
-        caseVideo.animate(
-          [
-            {
-              opacity: 0,
-              transform: `perspective(1200px) translate3d(${52 * d}px,0,-90px) rotateY(${12 * d}deg) scale(1.03)`,
-            },
-            { opacity: 1, transform: "perspective(1200px) translate3d(0,0,0) rotateY(0deg) scale(1)" },
-          ],
-          { duration: 620 * D, easing: ease, fill: "both" }
-        );
-      }
-    } catch {}
-    caseIn(ni, false);
-    setTimeout(() => (busy = false), 640 * D);
+      try {
+        const outAnims = [caseOut()];
+        if (caseVideo) {
+          outAnims.push(
+            caseVideo
+              .animate(
+                [
+                  { opacity: 1, transform: "perspective(1200px) translate3d(0,0,0) rotateY(0deg) scale(1)" },
+                  {
+                    opacity: 0,
+                    transform: `perspective(1200px) translate3d(${-42 * d}px,0,-120px) rotateY(${-10 * d}deg) scale(.96)`,
+                  },
+                ],
+                { duration: 420 * D, easing: "cubic-bezier(.5,0,.75,0)", fill: "both" }
+              )
+              .finished.catch(() => {})
+          );
+        }
+        await Promise.all(outAnims);
+      } catch {}
+      idx = ni;
+      try {
+        $("flash").animate([{ opacity: 0 }, { opacity: 0.12 }, { opacity: 0 }], { duration: 420 * D });
+      } catch {}
+      setCaseVideo(ni);
+      try {
+        if (caseVideo) {
+          caseVideo.getAnimations().forEach((a) => a.cancel());
+          caseVideo.animate(
+            [
+              {
+                opacity: 0,
+                transform: `perspective(1200px) translate3d(${52 * d}px,0,-90px) rotateY(${12 * d}deg) scale(1.03)`,
+              },
+              { opacity: 1, transform: "perspective(1200px) translate3d(0,0,0) rotateY(0deg) scale(1)" },
+            ],
+            { duration: 620 * D, easing: ease, fill: "both" }
+          );
+        }
+      } catch {}
+      caseIn(ni, false);
+      await new Promise((r) => setTimeout(r, 640 * D));
+    } finally {
+      busyCase = false;
+    }
+  }
+  /* ---------- scroll-driven video scrub + camera glide ---------- */
+  let targetProgress = 0;
+  let currentProgress = 0;
+  let rafId = 0;
+  let caseSettled = false;
+  let heroSettled = true;
+  let arrivedOnce = false;
+
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth01 = (t) => t * t * (3 - 2 * t);
+  const easeOutSpring = (t) => {
+    t = clamp01(t);
+    const c = 1.70158 * 1.15;
+    return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2);
+  };
+
+  function clearHeroAnims() {
+    ["wm", "mwm", "script", "mscript", "hint"].forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.getAnimations().forEach((a) => {
+        try {
+          a.cancel();
+        } catch {}
+      });
+    });
   }
 
-  /* ---------- hero â†’ laptop dive ---------- */
-  function heroOut() {
-    const D = RM ? 0 : 1,
-      o = { duration: 380 * D, easing: "cubic-bezier(.5,0,.75,0)", fill: "forwards" };
-    [$("wm"), $("mwm")].forEach((el) =>
-      el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-40px)" }], o)
+  function clearCaseUIAnims() {
+    const t = $("ticket");
+    if (t)
+      t.getAnimations().forEach((a) => {
+        try {
+          a.cancel();
+        } catch {}
+      });
+    [...$("desc").children].forEach((el) =>
+      el.getAnimations().forEach((a) => {
+        try {
+          a.cancel();
+        } catch {}
+      })
     );
-    [$("script"), $("mscript")].forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], o));
+    [$("prev"), $("next")].forEach((el) => {
+      if (!el) return;
+      el.getAnimations().forEach((a) => {
+        try {
+          a.cancel();
+        } catch {}
+      });
+    });
+    if (caseVideo)
+      caseVideo.getAnimations().forEach((a) => {
+        try {
+          a.cancel();
+        } catch {}
+      });
+  }
+
+  function heroUIStyles(opacity) {
+    const o = clamp01(opacity);
+    ["wm", "mwm"].forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.style.opacity = String(o);
+      el.style.transform = o >= 0.999 ? "" : `translateY(${(1 - o) * 40}px)`;
+      el.style.clipPath = "";
+    });
+    ["script", "mscript"].forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.style.opacity = String(o);
+      el.style.clipPath = o >= 0.999 ? "" : `inset(0 ${(1 - o) * 100}% 0 0)`;
+    });
     [$("badge"), $("mbadge")].forEach((el) => {
+      if (!el) return;
+      el.style.opacity = String(o);
+    });
+    const h = $("hint");
+    if (h) h.style.opacity = String(o * 0.85);
+  }
+
+  function snapCaseUIVisible() {
+    const t = $("ticket");
+    if (t) {
+      t.getAnimations().forEach((a) => {
+        try {
+          a.cancel();
+        } catch {}
+      });
+      t.style.opacity = "1";
+      t.style.transform = "";
+      t.style.rotate = "";
+      t.style.translate = "";
+      t.style.boxShadow = "";
+      t.style.animation = "";
+    }
+    [...$("desc").children].forEach((el) => {
+      el.getAnimations().forEach((a) => {
+        try {
+          a.cancel();
+        } catch {}
+      });
+      el.style.opacity = "1";
+      el.style.transform = "";
+    });
+    [$("prev"), $("next")].forEach((el) => {
+      if (!el) return;
+      el.getAnimations().forEach((a) => {
+        try {
+          a.cancel();
+        } catch {}
+      });
+      el.style.opacity = el.classList.contains("dim") ? "0.45" : "1";
+      el.style.transform = "";
+    });
+  }
+
+  function applyCaseUI(revealP) {
+    // ticket
+    const tt = clamp01((revealP - 0.0) / 0.72);
+    const te = easeOutSpring(tt);
+    const ticket = $("ticket");
+    ticket.style.opacity = String(clamp01(tt * 1.25));
+    ticket.style.transform = `perspective(1200px) translate3d(0, ${lerp(-70, 0, te)}px, ${lerp(-120, 0, te)}px) rotateX(${lerp(-18, 0, te)}deg) rotate(${lerp(-6, 0, te)}deg)`;
+
+    // desc children staggered
+    const kids = [...$("desc").children];
+    kids.forEach((el, k) => {
+      const dt = clamp01((revealP - 0.1 - k * 0.08) / 0.62);
+      const de = easeOutSpring(dt);
+      el.style.opacity = String(clamp01(dt * 1.25));
+      el.style.transform = `perspective(900px) translate3d(${lerp(-10, 0, de)}px, ${lerp(18, 0, de)}px, ${lerp(-40, 0, de)}px) rotateX(${lerp(10, 0, de)}deg)`;
+    });
+
+    // nav arrows staggered
+    [$("prev"), $("next")].forEach((el, k) => {
+      const nt = clamp01((revealP - 0.18 + k * 0.05) / 0.62);
+      const ne = easeOutSpring(nt);
+      const dim = el.classList.contains("dim") ? 0.45 : 1;
+      el.style.opacity = String(clamp01(nt * 1.25) * dim);
+      el.style.transform = `perspective(900px) translate3d(0, ${lerp(24, 0, ne)}px, ${lerp(-40, 0, ne)}px) rotateX(${lerp(-12, 0, ne)}deg)`;
+    });
+  }
+
+  function lerpPose(a, b, t) {
+    return { s: lerp(a.s, b.s, t), x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) };
+  }
+
+  function placeForProgress(p) {
+    const t = smooth01(clamp01((p - 0.1) / (0.82 - 0.1)));
+    const hp = pose("hero");
+    const cp = pose("case");
+    const fp = lerpPose(hp, cp, t);
+    frame.style.transform = `translate(${fp.x}px,${fp.y}px) scale(${fp.s})`;
+    if (!isMobile()) fitHero(fp);
+    const caseish = p > 0.5;
+    frame.classList.toggle("m-case", caseish);
+    $("stage").classList.toggle("m-case", caseish);
+    if (isMobile()) {
+      const r = document.documentElement.style;
+      r.setProperty("--mbs", $("mbadge").clientWidth / 582 || 0.18);
+      r.setProperty("--th", $("ticket").offsetHeight + "px");
+    }
+  }
+
+  function applyProgress(p) {
+    p = clamp01(p);
+    // --- Scroll transition video (#trans) scrub commented out (re-enable by uncommenting) ---
+    // const vDur = transReady && trans.duration ? trans.duration : 5.04;
+    //
+    // // 0.0 -> 0.78 maps directly to the transition video timeline
+    // const videoP = clamp01(p / 0.78);
+    // if (transReady) {
+    //   try {
+    //     trans.pause();
+    //   } catch {}
+    //   const t = videoP * Math.max(0, vDur - 0.04);
+    //   if (Math.abs(trans.currentTime - t) > 0.025) {
+    //     try {
+    //       trans.currentTime = Math.max(0, t);
+    //     } catch {}
+    //   }
+    // }
+
+    // 0.00-0.15: hero UI fades out
+    const uiOut = 1 - smooth01(clamp01(p / 0.15));
+    // const transIn = smooth01(clamp01(p / 0.15)); // #trans disabled
+    heroUIStyles(uiOut);
+    // trans.style.opacity = String(transIn); // #trans disabled
+
+    // --- #trans disabled: transition directly to caseplate/screen ---
+    // Keep the hero photo visible until the caseplate has cross-faded in.
+    // const heroVisible = p < 0.02;
+    // $("plate").style.visibility = heroVisible ? "" : "hidden";
+    // cut.style.opacity = heroVisible ? "1" : "0";
+    const directReveal = smooth01(clamp01((p - 0.12) / (0.88 - 0.12)));
+    const heroVisible = directReveal < 0.55;
+    $("plate").style.visibility = heroVisible ? "" : "hidden";
+    cut.style.opacity = heroVisible ? String(1 - smooth01(clamp01((directReveal - 0.18) / 0.72))) : "0";
+
+    // 0.15-0.78: subtle matching scale glide on the transition
+    // const glideP = smooth01(clamp01((p - 0.15) / (0.78 - 0.15))); // #trans disabled
+    // const transScale = 1 + glideP * 0.03; // #trans disabled
+    // trans.style.transform = `scale(${transScale})`; // #trans disabled
+
+    // Direct cross-fade to caseplate + screen (no #trans wait)
+    const revealP = directReveal;
+    caseplate.style.opacity = String(revealP);
+    screen.style.opacity = String(revealP);
+
+    // case UI choreography (only while scrubbing / not handed off to WAAPI)
+    if (!caseSettled) {
+      applyCaseUI(revealP);
+    }
+
+    // stage/body case styling
+    if (p > 0.78) body.classList.add("is-case");
+    else body.classList.remove("is-case");
+
+    placeForProgress(p);
+  }
+
+  function tickProgress() {
+    rafId = 0;
+    const diff = targetProgress - currentProgress;
+    if (Math.abs(diff) < 0.0008) {
+      currentProgress = targetProgress;
+    } else {
+      currentProgress += diff * 0.1;
+    }
+    applyProgress(currentProgress);
+
+    if (currentProgress >= 0.999 && targetProgress >= 1) {
+      currentProgress = 1;
+      applyProgress(1);
+      settleCase();
+      return;
+    }
+    if (currentProgress <= 0.001 && targetProgress <= 0) {
+      currentProgress = 0;
+      applyProgress(0);
+      settleHero();
+      return;
+    }
+
+    rafId = requestAnimationFrame(tickProgress);
+  }
+
+  // function resetTransitionToStart() {
+  //   try {
+  //     trans.pause();
+  //     trans.currentTime = 0;
+  //   } catch {}
+  // }
+
+  function ensureTick() {
+    if (heroSettled && targetProgress > 0) {
+      heroSettled = false;
+      clearHeroAnims();
+      // // always start the transition video scrub from 00:00 on a fresh hero -> case entry
+      // resetTransitionToStart();
+    }
+    if (!rafId) rafId = requestAnimationFrame(tickProgress);
+  }
+
+  function settleCase() {
+    if (caseSettled) return;
+    caseSettled = true;
+    mode = "case";
+    body.classList.add("is-case");
+    body.classList.remove("busy");
+    if (!arrivedOnce) {
+      idx = 0;
+      fillCase(0);
+      setCaseVideo(0);
+      arrivedOnce = true;
+    } else {
+      playOnly(idx);
+    }
+    $("plate").style.visibility = "hidden";
+    cut.style.opacity = "0";
+    // --- #trans disabled ---
+    // try {
+    //   trans.pause();
+    // } catch {}
+    // trans.style.opacity = "0";
+    // trans.style.transform = "scale(1.03)";
+    caseplate.style.opacity = "1";
+    screen.style.opacity = "1";
+    heroUIStyles(0);
+    snapCaseUIVisible();
+    place("case");
+    frame.classList.remove("glide");
+  }
+
+  function settleHero() {
+    if (heroSettled) return;
+    heroSettled = true;
+    caseSettled = false;
+    arrivedOnce = false;
+    mode = "hero";
+    body.classList.remove("is-case");
+    body.classList.remove("busy");
+    busyCase = false;
+    try {
+      if (caseVideo) caseVideo.pause();
+    } catch {}
+    $("plate").style.visibility = "";
+    $("plate").style.transform = "";
+    $("plate").style.filter = "";
+    cut.style.opacity = "1";
+    cut.style.transform = "";
+    cut.style.filter = "";
+    cut.getAnimations().forEach((a) => {
+      try {
+        a.cancel();
+      } catch {}
+    });
+    // --- #trans disabled ---
+    // trans.style.opacity = "0";
+    // trans.style.transform = "";
+    // try {
+    //   trans.pause();
+    //   trans.currentTime = 0;
+    // } catch {}
+    caseplate.style.opacity = "0";
+    caseplate.style.transform = "";
+    caseplate.style.filter = "";
+    caseplate.getAnimations().forEach((a) => {
+      try {
+        a.cancel();
+      } catch {}
+    });
+    screen.style.opacity = "0";
+    screen.getAnimations().forEach((a) => {
+      try {
+        a.cancel();
+      } catch {}
+    });
+    heroUIStyles(1);
+
+    const ticket = $("ticket");
+    ticket.getAnimations().forEach((a) => {
+      try {
+        a.cancel();
+      } catch {}
+    });
+    ticket.style.opacity = "0";
+    ticket.style.transform = "";
+    ticket.style.rotate = "";
+    ticket.style.translate = "";
+    ticket.style.boxShadow = "";
+    [...$("desc").children].forEach((el) => {
+      el.getAnimations().forEach((a) => {
+        try {
+          a.cancel();
+        } catch {}
+      });
       el.style.opacity = "0";
       el.style.transform = "";
     });
-    return new Promise((r) => setTimeout(r, 330 * D));
-  }
-  function heroIn() {
-    const D = RM ? 0 : 1,
-      o = { duration: 700 * D, easing: ease, fill: "forwards" };
-    [$("wm"), $("mwm")].forEach((el) =>
-      el.animate([{ opacity: 0, transform: "translateY(40px)" }, { opacity: 1, transform: "none" }], o)
-    );
-    [$("script"), $("mscript")].forEach((el) =>
-      el.animate(
-        [
-          { opacity: 0, clipPath: "inset(0 100% 0 0)" },
-          { opacity: 1, clipPath: "inset(0 0 0 0)" },
-        ],
-        Object.assign({}, o, { delay: 250 * D })
-      )
-    );
-    [$("badge"), $("mbadge")].forEach((el) => { el.style.opacity = "1"; el.style.transform = ""; });
-  }
-  async function toCase() {
-    if (busy || mode !== "hero") return;
-    busy = true;
-    body.classList.add("busy");
-    const watchdog = setTimeout(() => { if (mode !== "case") forceCase(); }, 6500);
-    try {
-      await heroOut();
-      idx = 0;
-      if (caseVideo) caseVideo.preload = "auto";
-      if (RM || !transReady) {
-        place("case");
-        caseplate.style.opacity = 1;
-        clearTimeout(watchdog);
-        arriveCase();
-        return;
-      }
-      // play the Kling dive with an eased speed curve (~1.7 s for the 5 s clip)
-      trans.currentTime = 0;
-      trans.style.opacity = 1;
-      // the hero photo must not ghost through the video's faded edges
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          $("plate").style.visibility = "hidden";
-        })
-      );
-      // hand the crisp cutout over to the video softly instead of popping it off
-      cut
-        .animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-out", fill: "forwards" })
-        .finished.then(() => {
-          cut.getAnimations().forEach((a) => a.cancel());
-          cut.style.opacity = 0;
-        })
-        .catch(() => {});
-      const dur = trans.duration || 5.04;
-      frame.style.setProperty("--glide", "1.6s");
-      frame.classList.add("glide");
-      place("case");
-      trans.playbackRate = 2;
-      // never wait forever: play() can stay pending and rAF stalls in background tabs
-      const played = await Promise.race([
-        trans.play().then(() => true).catch(() => false),
-        new Promise((r) => setTimeout(() => r(false), 2500)),
-      ]);
-      if (played) {
-        await new Promise((res) => {
-          let done = false;
-          const finish = () => { if (done) return; done = true; clearTimeout(timer); res(); };
-          let stuck = 0;
-          let lastT = -1;
-          const started = performance.now();
-          const timer = setTimeout(finish, 4500);
-          const tick = () => {
-            if (done) return;
-            const p = Math.min(trans.currentTime / dur, 1);
-            trans.playbackRate = Math.max(1.2, 1.8 + 2.4 * Math.sin(Math.PI * Math.min(p * 1.08, 1)));
-            if (trans.ended || p >= 0.995) { finish(); return; }
-            if (trans.currentTime === lastT) stuck++; else { stuck = 0; lastT = trans.currentTime; }
-            if (stuck > 90 || performance.now() - started > 5000) { finish(); return; }
-            requestAnimationFrame(tick);
-          };
-          requestAnimationFrame(tick);
-          trans.onended = finish;
-        });
-      }
-      try { trans.pause(); } catch {}
-      // crossfade: reveal caseplate under the transition video, then fade video out
-      caseplate.style.opacity = 1;
-      caseplate.style.zIndex = "5";
-      caseplate.getAnimations().forEach((a) => a.cancel());
-      cut.getAnimations().forEach((a) => a.cancel());
-      cut.style.opacity = 0;
-      $("plate").style.visibility = "hidden";
-      try {
-        await trans.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: "ease-out", fill: "forwards" }).finished;
-      } catch {}
-      trans.style.opacity = 0;
-      trans.getAnimations().forEach((a) => a.cancel());
-      caseplate.style.zIndex = "";
-      arriveCase();
-    } catch {
-      // failsafe: never leave the page stuck
-      forceCase();
-    } finally {
-      clearTimeout(watchdog);
-    }
-  }
-  function forceCase() {
-    try { trans.pause(); } catch {}
-    try { caseplate.getAnimations().forEach((a) => a.cancel()); } catch {}
-    try { cut.getAnimations().forEach((a) => a.cancel()); } catch {}
-    caseplate.style.opacity = 1;
-    cut.style.opacity = 0;
-    $("plate").style.visibility = "hidden";
-    trans.style.opacity = 0;
-    screen.style.opacity = 1;
-    mode = "case";
-    body.classList.add("is-case");
-    body.classList.remove("busy");
-    idx = 0;
-    try { fillCase(0); } catch {}
-    try {
-      if (caseVideo) {
-        caseVideo.getAnimations().forEach((a) => a.cancel());
-        caseVideo.style.opacity = "1";
-        caseVideo.style.transform = "none";
-      }
-    } catch {}
-    try { playOnly(0); } catch {}
-    try { caseIn(0, true); } catch {}
-    busy = false;
+    [$("prev"), $("next")].forEach((el) => {
+      if (!el) return;
+      el.style.opacity = "0";
+      el.style.transform = "";
+    });
+    place("hero");
     frame.classList.remove("glide");
   }
-  function arriveCase() {
-    if (mode === "case") { busy = false; body.classList.remove("busy"); return; }
-    mode = "case";
-    body.classList.add("is-case");
-    body.classList.remove("busy");
-    $("plate").style.visibility = "hidden";
-    cut.getAnimations().forEach((a) => a.cancel());
-    cut.style.opacity = 0;
-    const D = RM ? 0 : 1;
-    screen.style.opacity = 1;
-    $("flash").animate([{ opacity: 0 }, { opacity: 0.16 }, { opacity: 0 }], { duration: 700 * D, easing: "ease-out" });
-    idx = 0;
-    fillCase(0);
-    setCaseVideo(0);
-    if (caseVideo) {
-      caseVideo.getAnimations().forEach((a) => a.cancel());
-      caseVideo.animate(
-        [
-          { opacity: 0, transform: "perspective(1200px) translate3d(0,24px,-80px) rotateX(6deg) scale(1.04)" },
-          { opacity: 1, transform: "perspective(1200px) translate3d(0,0,0) rotateX(0deg) scale(1)" },
-        ],
-        { duration: 760 * D, easing: ease, fill: "both" }
-      );
-    }
-    caseIn(0, true);
-    setTimeout(() => {
-      busy = false;
-      frame.classList.remove("glide");
-    }, 700 * D);
-  }
-  async function toHero() {
-    if (busy || mode !== "case") return;
-    busy = true;
-    const D = RM ? 0 : 1;
-    await caseOut();
-    try { if (caseVideo) caseVideo.pause(); } catch {}
-    screen
-      .animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300 * D, fill: "forwards" })
-      .finished.then(() => {
-        screen.getAnimations().forEach((a) => a.cancel());
-        screen.style.opacity = 0;
-      });
-    body.classList.remove("is-case");
+
+  function rewindToHero() {
+    if (busyCase) return;
+    clearCaseUIAnims();
+    try {
+      if (caseVideo) caseVideo.pause();
+    } catch {}
+    caseSettled = false;
+    arrivedOnce = false;
     mode = "hero";
-    frame.style.setProperty("--glide", ".9s");
-    frame.classList.add("glide");
-    place("hero");
-    $("plate").style.visibility = "";
-    cut.style.opacity = 1;
-    cut.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700 * D, delay: 150 * D, easing: "ease-out", fill: "backwards" });
-    caseplate
-      .animate(
-        [
-          { opacity: 1, filter: "blur(0px)" },
-          { opacity: 0, filter: "blur(12px)" },
-        ],
-        { duration: 800 * D, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" }
-      )
-      .finished.then(() => {
-        caseplate.getAnimations().forEach((a) => a.cancel());
-        caseplate.style.opacity = 0;
-      });
-    $("plate").animate(
-      [
-        { transform: "scale(1.12)", filter: "blur(8px)" },
-        { transform: "scale(1)", filter: "blur(0)" },
-      ],
-      { duration: 900 * D, easing: "cubic-bezier(.2,.8,.2,1)" }
-    );
-    setTimeout(heroIn, 250 * D);
-    setTimeout(() => {
-      busy = false;
-      frame.classList.remove("glide");
-    }, 1000 * D);
+    body.classList.remove("busy");
+    targetProgress = 0;
+    ensureTick();
   }
 
   /* ---------- custom code cursor ---------- */
@@ -665,16 +870,28 @@
     "wheel",
     (e) => {
       e.preventDefault();
-      const now = Date.now();
-      if (now < wheelLock || Math.abs(e.deltaY) < 18) return;
-      wheelLock = now + 900;
-      if (mode === "hero" && e.deltaY > 0) toCase();
-      else if (mode === "case") e.deltaY > 0 ? switchCase(1) : switchCase(-1);
+      if (busyCase) return;
+      const dy = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+
+      if (caseSettled) {
+        const now = Date.now();
+        if (now < wheelLock || Math.abs(dy) < 18) return;
+        wheelLock = now + 900;
+        if (dy > 0) switchCase(1);
+        else switchCase(-1);
+        return;
+      }
+
+      // scroll-driven scrub
+      const delta = Math.max(-160, Math.min(160, e.deltaY));
+      targetProgress = clamp01(targetProgress + delta * 0.0009);
+      ensureTick();
     },
     { passive: false }
   );
-  let ty = null,
-    tx = null;
+
+  let ty = null;
+  let tx = null;
   addEventListener(
     "touchstart",
     (e) => {
@@ -684,38 +901,78 @@
     { passive: true }
   );
   addEventListener(
+    "touchmove",
+    (e) => {
+      if (ty == null) return;
+      if (caseSettled || busyCase) return;
+      const ny = e.touches[0].clientY;
+      const nx = e.touches[0].clientX;
+      const dy = ty - ny;
+      const dx = tx - nx;
+      if (Math.abs(dy) > Math.abs(dx)) {
+        e.preventDefault();
+      }
+      ty = ny;
+      tx = nx;
+      targetProgress = clamp01(targetProgress + dy * 0.0024);
+      ensureTick();
+    },
+    { passive: false }
+  );
+  addEventListener(
     "touchend",
     (e) => {
       if (ty == null) return;
-      const dy = ty - e.changedTouches[0].clientY,
-        dx = tx - e.changedTouches[0].clientX;
+      const dy = ty - e.changedTouches[0].clientY;
+      const dx = (tx ?? e.changedTouches[0].clientX) - e.changedTouches[0].clientX;
       ty = null;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 40) return;
-      if (mode === "hero" && dy > 0) return toCase();
-      if (mode === "case") {
+      tx = null;
+
+      if (caseSettled) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 40) return;
         if (Math.abs(dx) > Math.abs(dy)) switchCase(dx > 0 ? 1 : -1);
         else switchCase(dy > 0 ? 1 : -1);
+        return;
       }
+      // non-settled: touchmove already handled continuous scrubbing
     },
     { passive: true }
   );
+
   addEventListener("keydown", (e) => {
     if (["ArrowDown", "PageDown", " "].includes(e.key)) {
       e.preventDefault();
-      mode === "hero" ? toCase() : switchCase(1);
+      if (caseSettled) switchCase(1);
+      else {
+        targetProgress = 1;
+        ensureTick();
+      }
     }
     if (["ArrowUp", "PageUp"].includes(e.key)) {
       e.preventDefault();
-      if (mode === "case") switchCase(-1);
+      if (caseSettled) switchCase(-1);
+      else {
+        targetProgress = 0;
+        ensureTick();
+      }
     }
-    if (e.key === "ArrowRight" && mode === "case") switchCase(1);
-    if (e.key === "ArrowLeft" && mode === "case") switchCase(-1);
+    if (e.key === "ArrowRight" && caseSettled) switchCase(1);
+    if (e.key === "ArrowLeft" && caseSettled) switchCase(-1);
   });
-  $("navWork").onclick = () => (mode === "hero" ? toCase() : null);
-  $("navStudio").onclick = () => (mode === "case" ? toHero() : null);
-  $("logo").onclick = () => toHero();
+
+  $("navWork").onclick = () => {
+    if (!caseSettled) {
+      targetProgress = 1;
+      ensureTick();
+    }
+  };
+  $("navStudio").onclick = () => {
+    if (caseSettled || targetProgress > 0 || currentProgress > 0) rewindToHero();
+  };
+  $("logo").onclick = () => {
+    if (caseSettled || targetProgress > 0 || currentProgress > 0) rewindToHero();
+  };
   $("next").onclick = () => switchCase(1);
   $("prev").onclick = () => switchCase(-1);
   ["navContacts", "navDiscuss"].forEach((id) => ($(id).onclick = (e) => e.preventDefault()));
 }
-
