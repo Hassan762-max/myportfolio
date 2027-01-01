@@ -54,9 +54,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   transform-style: preserve-3d;
 }
 .frame.glide{transition:transform var(--glide,1.7s) cubic-bezier(.65,0,.35,1)}
-.frame-3d{position:absolute;inset:0;transform-style:preserve-3d}
+.frame-3d{position:absolute;inset:0;transform-style:preserve-3d;opacity:0}
+.frame-3d.is-ready{opacity:1}
 .depth-glow{position:absolute;left:18%;top:12%;width:64%;height:72%;border-radius:50%;background:radial-gradient(ellipse at center,rgba(190,235,215,.55) 0%,rgba(170,220,200,.18) 35%,rgba(255,255,255,0) 72%);filter:blur(18px);opacity:.85;transform:translateZ(-120px) scale(1.05);pointer-events:none;z-index:1;transition:opacity .5s ease}
 body.is-case .depth-glow{opacity:.45;transform:translateZ(-120px) scale(1.18)}
+#depthGlow,
+#plate {
+  display: none !important;
+}
 /* 2. Hero Image Layers locked to 16:9 (1440x810) */
 .layer,
 .plate,
@@ -156,10 +161,10 @@ body.is-case .depth-glow{opacity:.45;transform:translateZ(-120px) scale(1.18)}
 .script {
   position: absolute;
   z-index: 6;
-  left: 88px;
-  top: 178px;
+  left: 62px;
+  top: 186px;
   font-family: "Caveat Brush", cursive;
-  font-size: 82px;
+  font-size: 66px;
   line-height: 1;
   color: #3f8a6e;
   letter-spacing: -.5px;
@@ -188,8 +193,7 @@ body.is-case .depth-glow{opacity:.45;transform:translateZ(-120px) scale(1.18)}
     rotateZ(var(--b-rz, 0deg))
     rotateX(var(--b-rx, 0deg))
     rotateY(var(--b-ry, 0deg));
-  filter:drop-shadow(var(--b-sx, 0px) 22px 30px rgba(12, 32, 24, 0.28));
-  will-change:transform, filter;
+  will-change:transform;
   overflow:visible;
   clip-path:none !important;
   -webkit-mask-image:none !important;
@@ -201,7 +205,7 @@ body.is-case .depth-glow{opacity:.45;transform:translateZ(-120px) scale(1.18)}
   height:100%;
   display:block;
   pointer-events:none;
-  transform:translateZ(0px);
+  transform:translateZ(1px);
 }
 
 .badge .hit{
@@ -215,19 +219,22 @@ body.is-case .depth-glow{opacity:.45;transform:translateZ(-120px) scale(1.18)}
 }
 
 /* Inner card text & photo pop forward in 3D Z-space */
-.card{
-  position:absolute;
-  left:172px;
-  top:536px;
-  width:238px;
-  height:392px;
-  color:#141615;
-  padding:20px 16px 0 16px;
-  font-family:"Inter Tight";
-  transform-style:preserve-3d;
-  transform:translateZ(18px);
-  border-radius:10px;
-  pointer-events:none;
+.card {
+  position: absolute;
+  left: 172px;
+  top: 536px;
+  width: 238px;
+  height: 392px;
+  color: #141615;
+  padding: 20px 16px 0 16px;
+  font-family: "Inter Tight", sans-serif;
+  transform: translateZ(18px);
+  border-radius: 10px;
+  border: none;
+  outline: none;
+  pointer-events: none;
+  background: linear-gradient(180deg, #ffffff 0%, #f4f7f5 100%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset;
 }
 
 /* Studio specular light sheen across the badge card */
@@ -248,23 +255,22 @@ body.is-case .depth-glow{opacity:.45;transform:translateZ(-120px) scale(1.18)}
   transition:opacity 0.25s ease;
 }
 
-.card h4{font-size:30px;line-height:.95;font-weight:800;letter-spacing:-.5px;transform:translateZ(14px)}
-.card .yr{position:absolute;right:16px;top:62px;font-size:11px;font-weight:700;transform:translateZ(12px)}
-.card .role{margin-top:12px;padding-top:5px;border-top:1px solid #222;font-size:9.5px;font-weight:700;letter-spacing:.2px;transform:translateZ(10px)}
+.card h4{font-size:30px;line-height:.95;font-weight:800;letter-spacing:-.5px}
+.card .yr{position:absolute;right:16px;top:62px;font-size:11px;font-weight:700}
+.card .role{margin-top:12px;padding-top:5px;border-top:1px solid #222;font-size:9.5px;font-weight:700;letter-spacing:.2px}
 .card .ph {
   width: 92px;
   height: 112px;
   margin: 12px auto 12px;
   border-radius: 6px;
   background-color: #e6ebe8 !important;
-  background-image: url("/hero-plate.png") !important;
+  background-image: url("/images/hassan-headshot.jpeg") !important;
   background-repeat: no-repeat !important;
-  background-size: 360% !important;
-  background-position: 52% 16% !important;
+  background-size: cover !important;
+  background-position: center 18% !important;
   box-shadow: 0 6px 14px rgba(0,0,0,.12), inset 0 0 0 1px rgba(0, 0, 0, .06);
-  transform: translateZ(22px);
 }
-.card .row{display:flex;justify-content:space-between;align-items:flex-end;font-size:9px;font-weight:700;letter-spacing:.2px;padding:6px 0 3px;border-bottom:1.5px dotted #333;transform:translateZ(10px)}
+.card .row{display:flex;justify-content:space-between;align-items:flex-end;font-size:9px;font-weight:700;letter-spacing:.2px;padding:6px 0 3px;border-bottom:1.5px dotted #333}
 .card .row b{font-weight:600}
 
 /* ---------- viewport-pinned UI ---------- */
@@ -413,7 +419,7 @@ body.is-case .nav-case{opacity:1}
   .tag{font-size:13px;height:30px;padding:0 12px}
   .m-wm{position:absolute;left:3vw;top:calc(12px + var(--n)*96);width:94vw;height:auto;overflow:visible}
   .m-wm text{font-family:"Inter Tight";font-weight:900;font-size:268px;letter-spacing:18px}
-  .m-script{position:absolute;right:6vw;top:calc(12px + var(--n)*96 + 14vw);font-family:"Caveat Brush",cursive;font-size:15vw;line-height:1;transform:rotate(-7deg);white-space:nowrap;color:#3f8a6e;text-shadow:0 2px 10px rgba(47,122,95,.10)}
+  .m-script{position:absolute;right:4vw;top:calc(12px + var(--n)*96 + 15vw);font-family:"Caveat Brush",cursive;font-size:10.8vw;line-height:1;transform:rotate(-7deg);white-space:nowrap;color:#3f8a6e;text-shadow:0 2px 10px rgba(47,122,95,.10)}
   .m-badge{position:absolute;right:2vw;top:calc(12px + var(--n)*96 + 9vw);width:27vw;height:calc(27vw * 1030 / 582);pointer-events:none;z-index:-1}
   .m-badge .badge{position:absolute;left:0;top:0;width:582px;height:1030px;transform-origin:288px 0;scale:var(--mbs,.18);translate:calc(-288px + 13.5vw) 0}
   .logo{top:calc(12px + var(--n)*4);font-size:15px;display:none}
@@ -656,10 +662,10 @@ body.is-case .stage {
   display: none !important;
 }
 
-/* 5. Script Tag ("motion-design") - crisp emerald accent on the left */
+/* 5. Script Tag ("software engineer") - crisp emerald accent on the left */
 .script {
-  left: 88px !important;
-  top: 178px !important;
+  left: 62px !important;
+  top: 186px !important;
   transform: translateZ(75px) rotate(-8deg) !important;
   z-index: 6 !important;
 }
