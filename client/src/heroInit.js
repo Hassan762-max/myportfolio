@@ -1,4 +1,4 @@
-﻿export function initHero() {
+export function initHero() {
   if (window.__haldorenInit) return;
   window.__haldorenInit = true;
   document.documentElement.classList.add("js");
@@ -12,12 +12,6 @@
     plate: "/hero-plate.png",
     casePlate: "/hero-caseplate.png",
     cut: "/hero-cut.png",
-    badge:
-      "https://images.higgs.ai/?default=1&output=webp&url=" +
-      encodeURIComponent(
-        CF + "hf_20261111_001143_65c037e6-0768-4b12-9f17-17be132ce16b.png"
-      ) +
-      "&w=1200&q=85",
     trans: "/hero-trans.mp4",
   };
   const R2 = "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/";
@@ -28,20 +22,6 @@
       r: ["MULTI-TENANT SAAS", "FULL-STACK", "2026"],
       k: "// resto qr platform",
       d: "\u2014 multi-branch restaurant SaaS with table QR ordering, kitchen displays, inventory control, and real-time branch analytics.",
-    },
-    {
-      v: "",
-      title: "VASARI SHELF",
-      r: ["VASARI ARCHIVE", "PORTFOLIO", "2026"],
-      k: "// vasari shelf",
-      d: "\u2014 a director's archive told as a shelf of tapes: pull one out and its story plays.",
-    },
-    {
-      v: "",
-      title: "MINA PORTRAIT",
-      r: ["MINA 3D", "PERSONAL SITE", "2025"],
-      k: "// mina portrait",
-      d: "\u2014 a 3D creator's homepage where the portrait follows your cursor and pulls faces.",
     },
   ];
   const RM = false; // motion kept on; user-requested 3D/hover animations should always run
@@ -54,18 +34,50 @@
     body = document.body;
 
   /* assets */
-  $("plate").src = A.plate;
-  cut.src = A.cut;
-  caseplate.src = A.casePlate;
-  $("badgeImg").src = A.badge;
   const cardPhoto = document.querySelector(".card .ph");
-  if (cardPhoto) cardPhoto.style.backgroundImage = 'url("/hero-plate.png")';
+  if (cardPhoto) cardPhoto.style.backgroundImage = 'url("/images/hassan-headshot.jpeg")';
+
   // mobile badge = clone of the frame badge
   const mb = $("badge").cloneNode(true);
   mb.id = "";
   mb.classList.remove("pre");
   mb.querySelectorAll("[id]").forEach((e) => e.removeAttribute("id"));
   $("mbadge").appendChild(mb);
+
+  // Decode hero images before revealing to prevent progressive top-to-bottom paint flashes.
+  const frame3d = $("frame3d");
+  const decodeImgEl = (el) => {
+    if (!el) return Promise.resolve();
+    if (el.complete && el.naturalWidth > 0) {
+      if (typeof el.decode === "function") return el.decode().catch(() => {});
+      return Promise.resolve();
+    }
+    if (typeof el.decode === "function") return el.decode().catch(() => {});
+    return new Promise((resolve) => {
+      el.addEventListener("load", resolve, { once: true });
+      el.addEventListener("error", resolve, { once: true });
+    });
+  };
+  const preloadImage = (src) => new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      if (typeof img.decode === "function") img.decode().then(resolve, resolve);
+      else resolve();
+    };
+    img.onerror = resolve;
+    img.src = src;
+  });
+
+  const heroImagesReady = Promise.all([
+    decodeImgEl(cut),
+    decodeImgEl(caseplate),
+    decodeImgEl($("badgeImg")),
+    preloadImage("/images/hassan-headshot.jpeg"),
+  ]);
+
+  heroImagesReady.finally(() => {
+    if (frame3d) frame3d.classList.add("is-ready");
+  });
 
   // --- Scroll transition video (#trans) commented out (re-enable by uncommenting) ---
   // let transReady = false;
@@ -135,7 +147,7 @@
       const cover = Math.max(W / 1440, H / 810),
         u = Math.min(W / 1440, H / 900);
       if (m === "hero") return { s: cover, x: (W - 1440 * cover) / 2, y: 0 };
-      // case: the whole laptop (top 79 → base 762) must fit between the nav and the bottom edge
+      // case: the whole laptop (top 79 ? base 762) must fit between the nav and the bottom edge
       const top = 66 * u,
         fit = (H - top - 28 * u) / (762 - 79);
       if (fit >= cover) {
@@ -156,12 +168,10 @@
     }
     // laptop sits at the bottom, just above the arrows; ticket + description own the top
     const navH = H * 0.022 + 42 + 22;
-    const uiBottom =
-      62 +
-      ($("ticket").offsetHeight || 150) +
-      18 +
-      Math.max(60, $("desc").offsetHeight) +
-      14;
+    const ticketH = $("ticket")?.offsetHeight || 0;
+    const descH = $("desc")?.offsetHeight || 0;
+    const hasCaseUI = ticketH > 0 || descH > 0;
+    const uiBottom = hasCaseUI ? 62 + ticketH + 18 + Math.max(60, descH) + 14 : 62;
     const s = Math.min(
       (W - 28) / 905,
       Math.max(0.2, (H - navH - uiBottom) / (762 - 95))
@@ -179,7 +189,7 @@
     if (isMobile()) {
       const r = document.documentElement.style;
       r.setProperty("--mbs", $("mbadge").clientWidth / 582 || 0.18);
-      r.setProperty("--th", $("ticket").offsetHeight + "px");
+      r.setProperty("--th", (($("ticket")?.offsetHeight || 0)) + "px");
     }
   }
   function fitHero(p) {
@@ -226,51 +236,10 @@
   function entrance() {
     if (body.dataset.in) return;
     body.dataset.in = 1;
-    const show = (el) => el.classList.remove("pre");
-    const pre = [...document.querySelectorAll(".pre")];
-    if (RM) {
-      pre.forEach(show);
-      return;
-    }
-    const anim = (el, kf, o) => {
-      show(el);
-      return el.animate(kf, Object.assign({ fill: "both", easing: ease }, o));
-    };
-    ["navStudio", "navWork", "navContacts", "navDiscuss"].forEach((id, i) =>
-      anim(
-        $(id),
-        [
-          { opacity: 0, transform: "translateY(-40px) rotate(-4deg)" },
-          { opacity: 1, transform: "none" },
-        ],
-        { duration: 700, delay: 120 + i * 80, easing: "cubic-bezier(.3,1.5,.5,1)" }
-      )
-    );
-    [$("wm"), $("mwm")].forEach((el) =>
-      anim(
-        el,
-        [
-          { opacity: 0, transform: "translateY(60px)", clipPath: "inset(100% 0 0 0)" },
-          { opacity: 1, transform: "none", clipPath: "inset(0 0 0 0)" },
-        ],
-        { duration: 1100, delay: 260 }
-      )
-    );
-    [$("script"), $("mscript")].forEach((el) =>
-      anim(
-        el,
-        [
-          { opacity: 0, clipPath: "inset(0 100% 0 0)" },
-          { opacity: 1, clipPath: "inset(0 0% 0 0)" },
-        ],
-        { duration: 900, delay: 1050, easing: "cubic-bezier(.5,0,.3,1)" }
-      )
-    );
-    [$("badge"), $("mbadge")].forEach((el) => {
-      show(el);
-      el.style.transform = "";
-    });
-    anim($("hint"), [{ opacity: 0 }, { opacity: 0.85 }], { duration: 600, delay: 1800 });
+    // Immediate reveal: no delayed entrance animation (prevents reload flash).
+    document.querySelectorAll(".pre").forEach((el) => el.classList.remove("pre"));
+    const hint = $("hint");
+    if (hint) hint.style.opacity = "";
   }
   // badge should remain still
   function sway(el) {
@@ -312,15 +281,22 @@
   let busyCase = false;
   function fillCase(i) {
     const c = CASES[i];
-    $("tTitle").textContent = c.title;
-    $("tR1").textContent = c.r[0];
-    $("tR2").textContent = c.r[1];
-    $("tR3").textContent = c.r[2];
-    $("dKey").textContent = c.k;
-    $("dText").textContent = c.d;
-    $("dNum").textContent =
-      String(i + 1).padStart(2, "0") + " / " + String(CASES.length).padStart(2, "0");
-    $("prev").classList.toggle("dim", i === 0);
+    if (!c) return;
+    const set = (id, value) => {
+      const el = $(id);
+      if (el) el.textContent = value;
+    };
+    set("tTitle", c.title);
+    set("tR1", c.r[0]);
+    set("tR2", c.r[1]);
+    set("tR3", c.r[2]);
+    set("dKey", c.k);
+    set("dText", c.d);
+    set("dNum", String(i + 1).padStart(2, "0") + " / " + String(CASES.length).padStart(2, "0"));
+    const prev = $("prev");
+    const next = $("next");
+    if (prev) prev.classList.toggle("dim", i === 0);
+    if (next) next.classList.toggle("dim", i >= CASES.length - 1);
   }
   function playOnly(i) {
     setCaseVideo(i);
@@ -329,84 +305,95 @@
     fillCase(i);
     const D = RM ? 0 : 1;
     const t = $("ticket");
-    t.style.rotate = "";
-    t.style.translate = "";
-    t.style.boxShadow = "";
-    t.style.transform = "";
-    t.style.animation = "";
-    t.getAnimations().forEach((a) => a.cancel());
-    const ta = t.animate(
-      [
-        { opacity: 0, transform: "perspective(1200px) translate3d(0,-70px,-120px) rotateX(-18deg) rotate(-6deg)" },
-        { opacity: 1, transform: "perspective(1200px) translate3d(0,6px,18px) rotateX(4deg) rotate(1.2deg)", offset: 0.7 },
-        { opacity: 1, transform: "perspective(1200px) translate3d(0,0,0) rotateX(0deg) rotate(0deg)" },
-      ],
-      { duration: 820 * D, easing: ease, fill: "both", delay: first ? 150 * D : 0 }
-    );
-    ta.finished
-      .then(() => {
-        if (t.getAnimations().includes(ta)) {
-          ta.commitStyles();
-          ta.cancel();
-          t.style.transform = "";
-        }
-      })
-      .catch(() => {});
-    [...$("desc").children].forEach((el, k) => {
-      el.getAnimations().forEach((a) => a.cancel());
-      const a = el.animate(
+    if (t) {
+      t.style.rotate = "";
+      t.style.translate = "";
+      t.style.boxShadow = "";
+      t.style.transform = "";
+      t.style.animation = "";
+      t.getAnimations().forEach((a) => a.cancel());
+      const ta = t.animate(
         [
-          { opacity: 0, transform: "perspective(900px) translate3d(-10px,18px,-40px) rotateX(10deg)" },
-          { opacity: 1, transform: "perspective(900px) translate3d(0,0,0) rotateX(0deg)" },
+          { opacity: 0, transform: "perspective(1200px) translate3d(0,-70px,-120px) rotateX(-18deg) rotate(-6deg)" },
+          { opacity: 1, transform: "perspective(1200px) translate3d(0,6px,18px) rotateX(4deg) rotate(1.2deg)", offset: 0.7 },
+          { opacity: 1, transform: "perspective(1200px) translate3d(0,0,0) rotateX(0deg) rotate(0deg)" },
         ],
-        { duration: 620 * D, delay: (first ? 250 : 90) * D + k * 70 * D, easing: ease, fill: "both" }
+        { duration: 820 * D, easing: ease, fill: "both", delay: first ? 150 * D : 0 }
       );
-      a.finished
+      ta.finished
         .then(() => {
-          if (el.getAnimations().includes(a)) {
-            a.commitStyles();
-            a.cancel();
-            el.style.transform = "";
+          if (t.getAnimations().includes(ta)) {
+            ta.commitStyles();
+            ta.cancel();
+            t.style.transform = "";
           }
         })
         .catch(() => {});
-    });
+    }
+    const desc = $("desc");
+    if (desc) {
+      [...desc.children].forEach((el, k) => {
+        el.getAnimations().forEach((a) => a.cancel());
+        const a = el.animate(
+          [
+            { opacity: 0, transform: "perspective(900px) translate3d(-10px,18px,-40px) rotateX(10deg)" },
+            { opacity: 1, transform: "perspective(900px) translate3d(0,0,0) rotateX(0deg)" },
+          ],
+          { duration: 620 * D, delay: (first ? 250 : 90) * D + k * 70 * D, easing: ease, fill: "both" }
+        );
+        a.finished
+          .then(() => {
+            if (el.getAnimations().includes(a)) {
+              a.commitStyles();
+              a.cancel();
+              el.style.transform = "";
+            }
+          })
+          .catch(() => {});
+      });
+    }
   }
   function caseOut() {
     const D = RM ? 0 : 1;
     const t = $("ticket");
-    t.style.rotate = "";
-    t.style.translate = "";
-    t.style.boxShadow = "";
-    t.style.transform = "";
-    t.style.animation = "";
-    t.getAnimations().forEach((a) => a.cancel());
-    const a = t.animate(
-      [
-        { opacity: 1, transform: "perspective(1200px) translate3d(0,0,0) rotateX(0deg) rotate(0deg)" },
-        { opacity: 0, transform: "perspective(1200px) translate3d(0,-46px,-90px) rotateX(14deg) rotate(4deg)" },
-      ],
-      { duration: 380 * D, easing: "cubic-bezier(.5,0,.75,0)", fill: "both" }
-    );
-    [...$("desc").children].forEach((el, k) => {
-      el.getAnimations().forEach((a2) => a2.cancel());
-      el.animate(
+    const anims = [];
+    if (t) {
+      t.style.rotate = "";
+      t.style.translate = "";
+      t.style.boxShadow = "";
+      t.style.transform = "";
+      t.style.animation = "";
+      t.getAnimations().forEach((a) => a.cancel());
+      const a = t.animate(
         [
-          { opacity: 1, transform: "perspective(900px) translate3d(0,0,0) rotateX(0deg)" },
-          { opacity: 0, transform: "perspective(900px) translate3d(0,-12px,-30px) rotateX(-8deg)" },
+          { opacity: 1, transform: "perspective(1200px) translate3d(0,0,0) rotateX(0deg) rotate(0deg)" },
+          { opacity: 0, transform: "perspective(1200px) translate3d(0,-46px,-90px) rotateX(14deg) rotate(4deg)" },
         ],
-        { duration: 300 * D, delay: k * 40 * D, easing: "ease-in", fill: "both" }
+        { duration: 380 * D, easing: "cubic-bezier(.5,0,.75,0)", fill: "both" }
       );
-    });
-    return a.finished.catch(() => {});
+      anims.push(a.finished.catch(() => {}));
+    }
+    const desc = $("desc");
+    if (desc) {
+      [...desc.children].forEach((el, k) => {
+        el.getAnimations().forEach((a2) => a2.cancel());
+        const a2 = el.animate(
+          [
+            { opacity: 1, transform: "perspective(900px) translate3d(0,0,0) rotateX(0deg)" },
+            { opacity: 0, transform: "perspective(900px) translate3d(0,-12px,-30px) rotateX(-8deg)" },
+          ],
+          { duration: 300 * D, delay: k * 40 * D, easing: "ease-in", fill: "both" }
+        );
+        anims.push(a2.finished.catch(() => {}));
+      });
+    }
+    return Promise.all(anims).then(() => {});
   }
   async function switchCase(dir) {
     if (busyCase || !caseSettled) return;
     const ni = idx + dir;
     if (ni < 0) return rewindToHero();
-    if (ni >= CASES.length) {
-      return swapTo(0, dir);
-    }
+    if (ni >= CASES.length) return;
     swapTo(ni, dir);
   }
   async function swapTo(ni, dir = 1) {
@@ -497,13 +484,15 @@
           a.cancel();
         } catch {}
       });
-    [...$("desc").children].forEach((el) =>
-      el.getAnimations().forEach((a) => {
-        try {
-          a.cancel();
-        } catch {}
-      })
-    );
+    const desc = $("desc");
+    if (desc)
+      [...desc.children].forEach((el) =>
+        el.getAnimations().forEach((a) => {
+          try {
+            a.cancel();
+          } catch {}
+        })
+      );
     [$("prev"), $("next")].forEach((el) => {
       if (!el) return;
       el.getAnimations().forEach((a) => {
@@ -538,6 +527,8 @@
     [$("badge"), $("mbadge")].forEach((el) => {
       if (!el) return;
       el.style.opacity = String(o);
+      el.style.translate = o >= 0.999 ? "" : `0px ${(1 - o) * -240}px`;
+      el.style.pointerEvents = o <= 0.02 ? "none" : "";
     });
     const h = $("hint");
     if (h) h.style.opacity = String(o * 0.85);
@@ -558,15 +549,18 @@
       t.style.boxShadow = "";
       t.style.animation = "";
     }
-    [...$("desc").children].forEach((el) => {
-      el.getAnimations().forEach((a) => {
-        try {
-          a.cancel();
-        } catch {}
+    const desc = $("desc");
+    if (desc) {
+      [...desc.children].forEach((el) => {
+        el.getAnimations().forEach((a) => {
+          try {
+            a.cancel();
+          } catch {}
+        });
+        el.style.opacity = "1";
+        el.style.transform = "";
       });
-      el.style.opacity = "1";
-      el.style.transform = "";
-    });
+    }
     [$("prev"), $("next")].forEach((el) => {
       if (!el) return;
       el.getAnimations().forEach((a) => {
@@ -581,23 +575,29 @@
 
   function applyCaseUI(revealP) {
     // ticket
-    const tt = clamp01((revealP - 0.0) / 0.72);
-    const te = easeOutSpring(tt);
     const ticket = $("ticket");
-    ticket.style.opacity = String(clamp01(tt * 1.25));
-    ticket.style.transform = `perspective(1200px) translate3d(0, ${lerp(-70, 0, te)}px, ${lerp(-120, 0, te)}px) rotateX(${lerp(-18, 0, te)}deg) rotate(${lerp(-6, 0, te)}deg)`;
+    if (ticket) {
+      const tt = clamp01((revealP - 0.0) / 0.72);
+      const te = easeOutSpring(tt);
+      ticket.style.opacity = String(clamp01(tt * 1.25));
+      ticket.style.transform = `perspective(1200px) translate3d(0, ${lerp(-70, 0, te)}px, ${lerp(-120, 0, te)}px) rotateX(${lerp(-18, 0, te)}deg) rotate(${lerp(-6, 0, te)}deg)`;
+    }
 
     // desc children staggered
-    const kids = [...$("desc").children];
-    kids.forEach((el, k) => {
-      const dt = clamp01((revealP - 0.1 - k * 0.08) / 0.62);
-      const de = easeOutSpring(dt);
-      el.style.opacity = String(clamp01(dt * 1.25));
-      el.style.transform = `perspective(900px) translate3d(${lerp(-10, 0, de)}px, ${lerp(18, 0, de)}px, ${lerp(-40, 0, de)}px) rotateX(${lerp(10, 0, de)}deg)`;
-    });
+    const desc = $("desc");
+    if (desc) {
+      const kids = [...desc.children];
+      kids.forEach((el, k) => {
+        const dt = clamp01((revealP - 0.1 - k * 0.08) / 0.62);
+        const de = easeOutSpring(dt);
+        el.style.opacity = String(clamp01(dt * 1.25));
+        el.style.transform = `perspective(900px) translate3d(${lerp(-10, 0, de)}px, ${lerp(18, 0, de)}px, ${lerp(-40, 0, de)}px) rotateX(${lerp(10, 0, de)}deg)`;
+      });
+    }
 
     // nav arrows staggered
     [$("prev"), $("next")].forEach((el, k) => {
+      if (!el) return;
       const nt = clamp01((revealP - 0.18 + k * 0.05) / 0.62);
       const ne = easeOutSpring(nt);
       const dim = el.classList.contains("dim") ? 0.45 : 1;
@@ -623,7 +623,7 @@
     if (isMobile()) {
       const r = document.documentElement.style;
       r.setProperty("--mbs", $("mbadge").clientWidth / 582 || 0.18);
-      r.setProperty("--th", $("ticket").offsetHeight + "px");
+      r.setProperty("--th", (($("ticket")?.offsetHeight || 0)) + "px");
     }
   }
 
@@ -707,7 +707,9 @@
       return;
     }
 
-    rafId = requestAnimationFrame(tickProgress);
+    if (Math.abs(targetProgress - currentProgress) > 0.0008) {
+      rafId = requestAnimationFrame(tickProgress);
+    }
   }
 
   // function resetTransitionToStart() {
@@ -804,25 +806,30 @@
     heroUIStyles(1);
 
     const ticket = $("ticket");
-    ticket.getAnimations().forEach((a) => {
-      try {
-        a.cancel();
-      } catch {}
-    });
-    ticket.style.opacity = "0";
-    ticket.style.transform = "";
-    ticket.style.rotate = "";
-    ticket.style.translate = "";
-    ticket.style.boxShadow = "";
-    [...$("desc").children].forEach((el) => {
-      el.getAnimations().forEach((a) => {
+    if (ticket) {
+      ticket.getAnimations().forEach((a) => {
         try {
           a.cancel();
         } catch {}
       });
-      el.style.opacity = "0";
-      el.style.transform = "";
-    });
+      ticket.style.opacity = "0";
+      ticket.style.transform = "";
+      ticket.style.rotate = "";
+      ticket.style.translate = "";
+      ticket.style.boxShadow = "";
+    }
+    const desc = $("desc");
+    if (desc) {
+      [...desc.children].forEach((el) => {
+        el.getAnimations().forEach((a) => {
+          try {
+            a.cancel();
+          } catch {}
+        });
+        el.style.opacity = "0";
+        el.style.transform = "";
+      });
+    }
     [$("prev"), $("next")].forEach((el) => {
       if (!el) return;
       el.style.opacity = "0";
@@ -834,6 +841,7 @@
 
   function rewindToHero() {
     if (busyCase) return;
+    clearTimeout(wheelSnapTimer);
     clearCaseUIAnims();
     try {
       if (caseVideo) caseVideo.pause();
@@ -866,6 +874,8 @@
 
   /* ---------- input ---------- */
   let wheelLock = 0;
+  let wheelSnapTimer = 0;
+  let lastWheelDir = 0;
   addEventListener(
     "wheel",
     (e) => {
@@ -882,9 +892,19 @@
         return;
       }
 
-      // scroll-driven scrub
-      const delta = Math.max(-160, Math.min(160, e.deltaY));
-      targetProgress = clamp01(targetProgress + delta * 0.0009);
+      // scroll-driven scrub (small scroll commits to a full transition instead of getting stuck mid-way)
+      const delta = Math.max(-160, Math.min(160, dy));
+      if (Math.abs(delta) < 4) return;
+      lastWheelDir = delta > 0 ? 1 : -1;
+      targetProgress = clamp01(targetProgress + delta * 0.0028);
+      clearTimeout(wheelSnapTimer);
+      wheelSnapTimer = setTimeout(() => {
+        if (!caseSettled && targetProgress > 0 && targetProgress < 1) {
+          if (lastWheelDir > 0) targetProgress = targetProgress >= 0.02 ? 1 : 0;
+          else targetProgress = targetProgress <= 0.98 ? 0 : 1;
+          ensureTick();
+        }
+      }, 140);
       ensureTick();
     },
     { passive: false }
@@ -892,11 +912,13 @@
 
   let ty = null;
   let tx = null;
+  let touchStartY = null;
   addEventListener(
     "touchstart",
     (e) => {
       ty = e.touches[0].clientY;
       tx = e.touches[0].clientX;
+      touchStartY = ty;
     },
     { passive: true }
   );
@@ -914,7 +936,7 @@
       }
       ty = ny;
       tx = nx;
-      targetProgress = clamp01(targetProgress + dy * 0.0024);
+      targetProgress = clamp01(targetProgress + dy * 0.0032);
       ensureTick();
     },
     { passive: false }
@@ -923,10 +945,13 @@
     "touchend",
     (e) => {
       if (ty == null) return;
-      const dy = ty - e.changedTouches[0].clientY;
+      const endY = e.changedTouches[0].clientY;
+      const dy = ty - endY;
+      const totalDy = (touchStartY ?? ty) - endY;
       const dx = (tx ?? e.changedTouches[0].clientX) - e.changedTouches[0].clientX;
       ty = null;
       tx = null;
+      touchStartY = null;
 
       if (caseSettled) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) < 40) return;
@@ -934,7 +959,15 @@
         else switchCase(dy > 0 ? 1 : -1);
         return;
       }
-      // non-settled: touchmove already handled continuous scrubbing
+
+      // non-settled: snap to the nearest committed end so a small swipe never leaves the page half-faded
+      if (Math.abs(totalDy) < 8 && targetProgress < 0.02) return;
+      if (targetProgress > 0 && targetProgress < 1) {
+        if (totalDy > 0) targetProgress = targetProgress >= 0.02 ? 1 : 0;
+        else if (totalDy < 0) targetProgress = targetProgress <= 0.98 ? 0 : 1;
+        else targetProgress = targetProgress >= 0.5 ? 1 : 0;
+        ensureTick();
+      }
     },
     { passive: true }
   );
@@ -972,7 +1005,12 @@
   $("logo").onclick = () => {
     if (caseSettled || targetProgress > 0 || currentProgress > 0) rewindToHero();
   };
-  $("next").onclick = () => switchCase(1);
-  $("prev").onclick = () => switchCase(-1);
-  ["navContacts", "navDiscuss"].forEach((id) => ($(id).onclick = (e) => e.preventDefault()));
+  const nextBtn = $("next");
+  const prevBtn = $("prev");
+  if (nextBtn) nextBtn.onclick = () => switchCase(1);
+  if (prevBtn) prevBtn.onclick = () => switchCase(-1);
+  ["navContacts", "navDiscuss"].forEach((id) => {
+    const el = $(id);
+    if (el) el.onclick = (e) => e.preventDefault();
+  });
 }

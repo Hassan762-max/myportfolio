@@ -1,4 +1,4 @@
-﻿import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { initHero } from "./heroInit";
 import "./App.css";
 
@@ -13,8 +13,8 @@ const HERO_HTML = `
   <div class="frame" id="frame">
     <div class="frame-3d" id="frame3d">
       <div class="depth-glow" id="depthGlow" aria-hidden="true"></div>
-      <img class="layer plate" id="plate" data-depth="0.018" alt="Hassan on the phone with a laptop in a green studio">
-      <svg class="wm pre" id="wm" data-depth="0.04" viewBox="0 0 1440 260" preserveAspectRatio="none" aria-hidden="true">
+      <img class="layer plate" id="plate" src="/hero-plate.png" data-depth="0.018" alt="Hassan on the phone with a laptop in a green studio" fetchpriority="high" decoding="async">
+      <svg class="wm" id="wm" data-depth="0.04" viewBox="0 0 1440 260" preserveAspectRatio="none" aria-hidden="true">
         <defs><linearGradient id="wmg" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#f6fcf9" stop-opacity="0.96"/>
           <stop offset=".55" stop-color="#d9ece3" stop-opacity="0.78"/>
@@ -22,10 +22,17 @@ const HERO_HTML = `
         </linearGradient></defs>
         <text x="10" y="218" textLength="1420" lengthAdjust="spacingAndGlyphs" fill="url(#wmg)">HASSAN</text>
       </svg>
-      <img class="layer cut" id="cut" data-depth="0.065" alt="">
-      <div class="script pre" id="script" data-depth="0.085">software-eng</div>
-      <div class="badge pre" id="badge">
-        <img id="badgeImg" alt="">
+      <img class="layer cut" id="cut" src="/hero-cut.png" data-depth="0.065" alt="" fetchpriority="high" decoding="async">
+      <div class="script" id="script" data-depth="0.085">software engineer</div>
+      <div class="badge" id="badge">
+        <img
+          id="badgeImg"
+          src="/badge-frame.webp"
+          alt=""
+          fetchpriority="high"
+          decoding="sync"
+          loading="eager"
+        >
         <div class="card">
           <h4>DEVELOPER<br>CARD</h4><span class="yr">2027</span>
           <div class="role">SOFTWARE ENGINEER // FULL-STACK</div>
@@ -38,7 +45,7 @@ const HERO_HTML = `
         <div class="hit" id="badgeHit"></div>
       </div>
       <video class="trans" id="trans" muted playsinline preload="auto"></video>
-      <img class="layer caseplate" id="caseplate" alt="">
+      <img class="layer caseplate" id="caseplate" src="/hero-caseplate.png" alt="" decoding="async">
       <div class="screen" id="screen">
         <div class="flash" id="flash"></div>
         <video
@@ -57,41 +64,33 @@ const HERO_HTML = `
 </div>
 
 <div class="ui" id="ui">
-  <svg class="m-only m-wm pre" id="mwm" viewBox="0 0 1440 240" aria-hidden="true">
+  <svg class="m-only m-wm" id="mwm" viewBox="0 0 1440 240" aria-hidden="true">
     <defs><linearGradient id="wmg2" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#f6fcf9" stop-opacity="0.96"/><stop offset=".55" stop-color="#d9ece3" stop-opacity="0.78"/><stop offset="1" stop-color="#9fc5b2" stop-opacity="0.20"/>
     </linearGradient></defs>
     <text x="10" y="218" textLength="1420" lengthAdjust="spacingAndGlyphs" fill="url(#wmg2)">HASSAN</text>
   </svg>
-  <div class="m-only m-script pre" id="mscript">software-eng</div>
-  <div class="m-only m-badge pre" id="mbadge"></div>
+  <div class="m-only m-script" id="mscript">software engineer</div>
+  <div class="m-only m-badge" id="mbadge"></div>
 
-  <button class="tag t1 pre" id="navStudio">my studio</button>
-  <button class="tag t2 pre" id="navWork">portfolio</button>
-  <a class="tag t3 pre" href="#contacts" id="navContacts">contacts</a>
-  <a class="tag t4 pre" href="#discuss" id="navDiscuss">discuss a project</a>
+  <button class="tag t1" id="navStudio">my studio</button>
+  <button class="tag t2" id="navWork">portfolio</button>
+  <a class="tag t3" href="#contacts" id="navContacts">contacts</a>
+  <a class="tag t4" href="#discuss" id="navDiscuss">discuss a project</a>
   <button class="logo" id="logo">HASSAN</button>
-  <div class="hint pre" id="hint"><i></i>scroll into the work</div>
+  <div class="hint" id="hint"><i></i>scroll into the work</div>
 
   <div class="case" id="caseUI">
     <div class="ticket" id="ticket">
       <span class="hole h1"></span><span class="hole h2"></span><span class="hole h3"></span><span class="hole h4"></span>
-      <h2 id="tTitle">VELL LOOKBOOK</h2>
-      <div class="rows"><div id="tR1">STUDIO VELL</div><div id="tR2">E-COMMERCE</div><div id="tR3">2026</div></div>
+      <h2 id="tTitle">RESTO QR SAAS</h2>
+      <div class="rows"><div id="tR1">MULTI-TENANT SAAS</div><div id="tR2">FULL-STACK</div><div id="tR3">2026</div></div>
     </div>
     <div class="desc" id="desc">
-      <div class="k" id="dKey">// vell lookbook</div>
-      <p id="dText">�?" a runway lookbook where every look steps forward on scroll and the cart follows along.</p>
-      <div class="num" id="dNum">01 / 03</div>
+      <div class="k" id="dKey">// resto qr platform</div>
+      <p id="dText">&mdash; multi-branch restaurant SaaS with table QR ordering, kitchen displays, inventory control, and real-time branch analytics.</p>
+      <div class="num" id="dNum">01 / 01</div>
     </div>
-    <button class="nav-case prev dim" id="prev" aria-label="Previous case">
-      <span class="c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
-      <span>previous <br>case</span>
-    </button>
-    <button class="nav-case next" id="next" aria-label="Next case">
-      <span class="c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      <span>next <br>case</span>
-    </button>
   </div>
 </div>
 `;
@@ -175,7 +174,7 @@ function initBadge3D() {
 }
 
 export default function App() {
-  useEffect(() => {
+  useLayoutEffect(() => {
     initHero();
     const cleanupBadge = initBadge3D();
     return cleanupBadge;
