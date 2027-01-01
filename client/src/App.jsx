@@ -13,27 +13,27 @@ const HERO_HTML = `
   <div class="frame" id="frame">
     <div class="frame-3d" id="frame3d">
       <div class="depth-glow" id="depthGlow" aria-hidden="true"></div>
-      <img class="layer plate" id="plate" data-depth="0.018" alt="Haldoren on the phone with a laptop in a green studio">
+      <img class="layer plate" id="plate" data-depth="0.018" alt="Hassan on the phone with a laptop in a green studio">
       <svg class="wm pre" id="wm" data-depth="0.04" viewBox="0 0 1440 260" preserveAspectRatio="none" aria-hidden="true">
         <defs><linearGradient id="wmg" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#f6fcf9" stop-opacity="0.96"/>
           <stop offset=".55" stop-color="#d9ece3" stop-opacity="0.78"/>
           <stop offset="1" stop-color="#9fc5b2" stop-opacity="0.20"/>
         </linearGradient></defs>
-        <text x="14" y="214" textLength="1412" lengthAdjust="spacingAndGlyphs" fill="url(#wmg)">HALDOREN</text>
+        <text x="10" y="218" textLength="1420" lengthAdjust="spacingAndGlyphs" fill="url(#wmg)">HASSAN</text>
       </svg>
       <img class="layer cut" id="cut" data-depth="0.065" alt="">
-      <div class="script pre" id="script" data-depth="0.085">motion-design</div>
+      <div class="script pre" id="script" data-depth="0.085">software-eng</div>
       <div class="badge pre" id="badge">
         <img id="badgeImg" alt="">
         <div class="card">
-          <h4>DESIGNER<br>CARD</h4><span class="yr">2026</span>
-          <div class="role">ART DIRECTOR // DESIGNER</div>
+          <h4>DEVELOPER<br>CARD</h4><span class="yr">2027</span>
+          <div class="role">SOFTWARE ENGINEER // FULL-STACK</div>
           <div class="ph"></div>
-          <div class="row"><span>NAME</span><b>E. HALDOREN</b></div>
-          <div class="row"><span>FOCUS</span><b>MOTION DESIGN</b></div>
-          <div class="row"><span>TG</span><b>@HALDOREN.MOTION</b></div>
-          <div class="row"><span>EMAIL</span><b>HI@HALDOREN.STUDIO</b></div>
+          <div class="row"><span>NAME</span><b>HASSAN</b></div>
+          <div class="row"><span>FOCUS</span><b>SOFTWARE ENGINEERING</b></div>
+          <div class="row"><span>GITHUB</span><b>@HASSAN</b></div>
+          <div class="row"><span>EMAIL</span><b>HELLO@HASSAN.DEV</b></div>
         </div>
         <div class="hit" id="badgeHit"></div>
       </div>
@@ -41,9 +41,16 @@ const HERO_HTML = `
       <img class="layer caseplate" id="caseplate" alt="">
       <div class="screen" id="screen">
         <div class="flash" id="flash"></div>
-        <div class="screen-content" id="screenContent">
-          <!-- Your custom project UI / showcase goes here -->
-        </div>
+        <video
+          class="case-video"
+          id="caseVideo"
+          src="/projects/resto-qr.mp4"
+          autoplay
+          loop
+          muted
+          playsinline
+          preload="auto"
+        ></video>
       </div>
     </div>
   </div>
@@ -54,16 +61,16 @@ const HERO_HTML = `
     <defs><linearGradient id="wmg2" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#f6fcf9" stop-opacity="0.96"/><stop offset=".55" stop-color="#d9ece3" stop-opacity="0.78"/><stop offset="1" stop-color="#9fc5b2" stop-opacity="0.20"/>
     </linearGradient></defs>
-    <text x="10" y="210" textLength="1420" lengthAdjust="spacingAndGlyphs" fill="url(#wmg2)">HALDOREN</text>
+    <text x="10" y="218" textLength="1420" lengthAdjust="spacingAndGlyphs" fill="url(#wmg2)">HASSAN</text>
   </svg>
-  <div class="m-only m-script pre" id="mscript">motion-design</div>
+  <div class="m-only m-script pre" id="mscript">software-eng</div>
   <div class="m-only m-badge pre" id="mbadge"></div>
 
   <button class="tag t1 pre" id="navStudio">my studio</button>
   <button class="tag t2 pre" id="navWork">portfolio</button>
   <a class="tag t3 pre" href="#contacts" id="navContacts">contacts</a>
   <a class="tag t4 pre" href="#discuss" id="navDiscuss">discuss a project</a>
-  <button class="logo" id="logo">HALDOREN</button>
+  <button class="logo" id="logo">HASSAN</button>
   <div class="hint pre" id="hint"><i></i>scroll into the work</div>
 
   <div class="case" id="caseUI">

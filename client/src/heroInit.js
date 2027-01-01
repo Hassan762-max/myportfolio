@@ -9,10 +9,8 @@
   const CF =
     "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/";
   const A = {
-    plate: "/hero.png",
-    casePlate: HX(
-      CF + "hf_20261111_001031_4a7c3fd9-2168-4219-9736-096a17bbb0e2.png"
-    ),
+    plate: "/hero-plate.png",
+    casePlate: "/hero-caseplate.png",
     cut: "/hero-cut.png",
     badge:
       "https://images.higgs.ai/?default=1&output=webp&url=" +
@@ -20,31 +18,30 @@
         CF + "hf_20261111_001143_65c037e6-0768-4b12-9f17-17be132ce16b.png"
       ) +
       "&w=1200&q=85",
-    trans:
-      CF + "hf_20261111_001144_2b054228-95af-41d5-922d-b02979fe485b.mp4",
+    trans: "/hero-trans.mp4",
   };
   const R2 = "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/";
   const CASES = [
     {
-      v: "",
-      title: "VELL LOOKBOOK",
-      r: ["STUDIO VELL", "E-COMMERCE", "2026"],
-      k: "// vell lookbook",
-      d: "â€” a runway lookbook where every look steps forward on scroll and the cart follows along.",
+      v: "/projects/resto-qr.mp4",
+      title: "RESTO QR SAAS",
+      r: ["MULTI-TENANT SAAS", "FULL-STACK", "2026"],
+      k: "// resto qr platform",
+      d: "\u2014 multi-branch restaurant SaaS with table QR ordering, kitchen displays, inventory control, and real-time branch analytics.",
     },
     {
       v: "",
       title: "VASARI SHELF",
       r: ["VASARI ARCHIVE", "PORTFOLIO", "2026"],
       k: "// vasari shelf",
-      d: "â€” a director's archive told as a shelf of tapes: pull one out and its story plays.",
+      d: "\u2014 a director's archive told as a shelf of tapes: pull one out and its story plays.",
     },
     {
       v: "",
       title: "MINA PORTRAIT",
       r: ["MINA 3D", "PERSONAL SITE", "2025"],
       k: "// mina portrait",
-      d: "â€” a 3D creator's homepage where the portrait follows your cursor and pulls faces.",
+      d: "\u2014 a 3D creator's homepage where the portrait follows your cursor and pulls faces.",
     },
   ];
   const RM = false; // motion kept on; user-requested 3D/hover animations should always run
@@ -62,7 +59,7 @@
   caseplate.src = A.casePlate;
   $("badgeImg").src = A.badge;
   const cardPhoto = document.querySelector(".card .ph");
-  if (cardPhoto) cardPhoto.style.backgroundImage = 'url("/badge-photo.png")';
+  if (cardPhoto) cardPhoto.style.backgroundImage = 'url("/hero-plate.png")';
   // mobile badge = clone of the frame badge
   const mb = $("badge").cloneNode(true);
   mb.id = "";
@@ -90,21 +87,30 @@
       transReady = true;
     });
 
-  // screen videos (only one ever plays) — skip when no video URL
-  const vids = CASES.map((c, i) => {
-    const v = document.createElement("video");
-    v.muted = true;
-    v.loop = true;
-    v.playsInline = true;
-    v.preload = "none";
-    if (c.v) {
-      v.preload = i === 0 ? "auto" : "metadata";
-      v.crossOrigin = "anonymous";
-      v.src = c.v;
+  // single project demo video inside the laptop screen
+  const caseVideo = $("caseVideo");
+  function setCaseVideo(i) {
+    if (!caseVideo) return;
+    const src = (CASES[i] && CASES[i].v) || "";
+    const current = caseVideo.getAttribute("src") || "";
+    if (src !== current) {
+      if (src) {
+        caseVideo.src = src;
+        caseVideo.preload = "auto";
+        caseVideo.load();
+      } else {
+        try { caseVideo.pause(); } catch {}
+        caseVideo.removeAttribute("src");
+        caseVideo.load();
+      }
     }
-    screen.insertBefore(v, $("flash"));
-    return v;
-  });
+    if (src) {
+      const p = caseVideo.play();
+      if (p) p.catch(() => {});
+    } else {
+      try { caseVideo.pause(); } catch {}
+    }
+  }
 
   /* ---------- frame fitting ---------- */
   let mode = "hero";
@@ -288,16 +294,7 @@
     $("prev").classList.toggle("dim", i === 0);
   }
   function playOnly(i) {
-    vids.forEach((v, j) => {
-      if (j !== i) {
-        try { v.pause(); } catch {}
-      }
-    });
-    const v = vids[i];
-    if (!v || !v.getAttribute("src")) return;
-    try { v.currentTime = 0; } catch {}
-    const p = v.play();
-    if (p) p.catch(() => {});
+    setCaseVideo(i);
   }
   function caseIn(i, first) {
     fillCase(i);
@@ -381,49 +378,47 @@
   }
   async function swapTo(ni, dir = 1) {
     busy = true;
-    const old = vids[idx],
-      nv = vids[ni];
     const D = RM ? 0 : 1;
     const d = dir >= 0 ? 1 : -1;
     try {
-      await Promise.all([
-        caseOut(),
-        old
-          .animate(
-            [
-              { opacity: 1, transform: "perspective(1200px) translate3d(0,0,0) rotateY(0deg) scale(1)" },
-              {
-                opacity: 0,
-                transform: `perspective(1200px) translate3d(${-42 * d}px,0,-120px) rotateY(${-10 * d}deg) scale(.96)`,
-              },
-            ],
-            { duration: 420 * D, easing: "cubic-bezier(.5,0,.75,0)", fill: "both" }
-          )
-          .finished.catch(() => {}),
-      ]);
+      const outAnims = [caseOut()];
+      if (caseVideo) {
+        outAnims.push(
+          caseVideo
+            .animate(
+              [
+                { opacity: 1, transform: "perspective(1200px) translate3d(0,0,0) rotateY(0deg) scale(1)" },
+                {
+                  opacity: 0,
+                  transform: `perspective(1200px) translate3d(${-42 * d}px,0,-120px) rotateY(${-10 * d}deg) scale(.96)`,
+                },
+              ],
+              { duration: 420 * D, easing: "cubic-bezier(.5,0,.75,0)", fill: "both" }
+            )
+            .finished.catch(() => {})
+        );
+      }
+      await Promise.all(outAnims);
     } catch {}
-    try { old.pause(); } catch {}
     idx = ni;
-    nv.currentTime = 0;
-    nv.preload = "auto";
-    try { $("flash").animate([{ opacity: 0 }, { opacity: 0.35 }, { opacity: 0 }], { duration: 420 * D }); } catch {}
+    try { $("flash").animate([{ opacity: 0 }, { opacity: 0.12 }, { opacity: 0 }], { duration: 420 * D }); } catch {}
+    setCaseVideo(ni);
     try {
-      nv.animate(
-        [
-          {
-            opacity: 0,
-            transform: `perspective(1200px) translate3d(${52 * d}px,0,-90px) rotateY(${12 * d}deg) scale(1.03)`,
-          },
-          { opacity: 1, transform: "perspective(1200px) translate3d(0,0,0) rotateY(0deg) scale(1)" },
-        ],
-        { duration: 620 * D, easing: ease, fill: "both" }
-      );
+      if (caseVideo) {
+        caseVideo.getAnimations().forEach((a) => a.cancel());
+        caseVideo.animate(
+          [
+            {
+              opacity: 0,
+              transform: `perspective(1200px) translate3d(${52 * d}px,0,-90px) rotateY(${12 * d}deg) scale(1.03)`,
+            },
+            { opacity: 1, transform: "perspective(1200px) translate3d(0,0,0) rotateY(0deg) scale(1)" },
+          ],
+          { duration: 620 * D, easing: ease, fill: "both" }
+        );
+      }
     } catch {}
-    playOnly(ni);
     caseIn(ni, false);
-    vids.forEach((v, j) => {
-      if (j === (ni + 1) % vids.length) v.preload = "auto";
-    });
     setTimeout(() => (busy = false), 640 * D);
   }
 
@@ -466,7 +461,7 @@
     try {
       await heroOut();
       idx = 0;
-      vids[0].preload = "auto";
+      if (caseVideo) caseVideo.preload = "auto";
       if (RM || !transReady) {
         place("case");
         caseplate.style.opacity = 1;
@@ -523,12 +518,19 @@
         });
       }
       try { trans.pause(); } catch {}
+      // crossfade: reveal caseplate under the transition video, then fade video out
       caseplate.style.opacity = 1;
+      caseplate.style.zIndex = "5";
       caseplate.getAnimations().forEach((a) => a.cancel());
       cut.getAnimations().forEach((a) => a.cancel());
       cut.style.opacity = 0;
       $("plate").style.visibility = "hidden";
+      try {
+        await trans.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: "ease-out", fill: "forwards" }).finished;
+      } catch {}
       trans.style.opacity = 0;
+      trans.getAnimations().forEach((a) => a.cancel());
+      caseplate.style.zIndex = "";
       arriveCase();
     } catch {
       // failsafe: never leave the page stuck
@@ -552,10 +554,11 @@
     idx = 0;
     try { fillCase(0); } catch {}
     try {
-      vids.forEach((v, j) => {
-        v.getAnimations().forEach((a) => a.cancel());
-        v.style.opacity = j === 0 ? "1" : "0";
-      });
+      if (caseVideo) {
+        caseVideo.getAnimations().forEach((a) => a.cancel());
+        caseVideo.style.opacity = "1";
+        caseVideo.style.transform = "none";
+      }
     } catch {}
     try { playOnly(0); } catch {}
     try { caseIn(0, true); } catch {}
@@ -572,21 +575,21 @@
     cut.style.opacity = 0;
     const D = RM ? 0 : 1;
     screen.style.opacity = 1;
-    $("flash").animate([{ opacity: 0 }, { opacity: 0.55 }, { opacity: 0 }], { duration: 600 * D, easing: "ease-out" });
-    vids.forEach((v) => {
-      v.style.opacity = 0;
-      v.getAnimations().forEach((a) => a.cancel());
-    });
-    vids[0].animate(
-      [
-        { opacity: 0, transform: "perspective(1200px) translate3d(0,24px,-80px) rotateX(6deg) scale(1.04)" },
-        { opacity: 1, transform: "perspective(1200px) translate3d(0,0,0) rotateX(0deg) scale(1)" },
-      ],
-      { duration: 760 * D, easing: ease, fill: "both" }
-    );
-    playOnly(0);
+    $("flash").animate([{ opacity: 0 }, { opacity: 0.16 }, { opacity: 0 }], { duration: 700 * D, easing: "ease-out" });
+    idx = 0;
+    fillCase(0);
+    setCaseVideo(0);
+    if (caseVideo) {
+      caseVideo.getAnimations().forEach((a) => a.cancel());
+      caseVideo.animate(
+        [
+          { opacity: 0, transform: "perspective(1200px) translate3d(0,24px,-80px) rotateX(6deg) scale(1.04)" },
+          { opacity: 1, transform: "perspective(1200px) translate3d(0,0,0) rotateX(0deg) scale(1)" },
+        ],
+        { duration: 760 * D, easing: ease, fill: "both" }
+      );
+    }
     caseIn(0, true);
-    vids[1].preload = "auto";
     setTimeout(() => {
       busy = false;
       frame.classList.remove("glide");
@@ -597,7 +600,7 @@
     busy = true;
     const D = RM ? 0 : 1;
     await caseOut();
-    vids.forEach((v) => v.pause());
+    try { if (caseVideo) caseVideo.pause(); } catch {}
     screen
       .animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300 * D, fill: "forwards" })
       .finished.then(() => {
